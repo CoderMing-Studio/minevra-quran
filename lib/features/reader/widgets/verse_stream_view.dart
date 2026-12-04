@@ -11,6 +11,7 @@ import '../ayah_action_handlers.dart';
 import '../reader_state.dart';
 import 'rich_markup_text.dart';
 import 'tafsir_accordion_card.dart';
+import 'tajweed_text.dart';
 
 typedef AyahFootnoteCallback = void Function(
   String packId,
@@ -39,6 +40,7 @@ class VerseStreamView extends StatefulWidget {
     required this.onTapFootnote,
     required this.onTapCrossRef,
     required this.onOpenFullTafsir,
+    this.onTapWord,
   });
 
   final ReaderState state;
@@ -49,6 +51,8 @@ class VerseStreamView extends StatefulWidget {
   final AyahFootnoteCallback onTapFootnote;
   final CrossRefTapCallback onTapCrossRef;
   final OpenFullTafsirCallback onOpenFullTafsir;
+  final ValueChanged<WordRecord>? onTapWord;
+  final ValueChanged<WordRecord>? onTapWord;
 
   @override
   State<VerseStreamView> createState() => _VerseStreamViewState();
@@ -155,6 +159,7 @@ class _VerseStreamViewState extends State<VerseStreamView> {
                   onTapFootnote: widget.onTapFootnote,
                   onTapCrossRef: widget.onTapCrossRef,
                   onOpenFullTafsir: widget.onOpenFullTafsir,
+                  onTapWord: widget.onTapWord,
                 ),
               );
             },
@@ -310,6 +315,7 @@ class _AyahStreamCard extends StatelessWidget {
     required this.onTapFootnote,
     required this.onTapCrossRef,
     required this.onOpenFullTafsir,
+    this.onTapWord,
   });
 
   final AyahRecord ayah;
@@ -415,16 +421,77 @@ class _AyahStreamCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  arabicText,
-                  textDirection: TextDirection.rtl,
-                  textAlign: TextAlign.right,
-                  style: typography.arabicQuran.copyWith(
-                    fontFamily: display.fontFamily.fontFamilyName,
-                    fontSize: display.arabicFontSize,
-                    height: 1.95,
+                if (state.hasTajweedPack &&
+                    display.showTajweed &&
+                    display.script == ArabicScriptOption.uthmani &&
+                    display.showHarakat &&
+                    display.showPauseMarks)
+                  TajweedText(
+                    text: arabicText,
+                    spans: state.currentSuraTajweed[ayah.ayah] ??
+                        const <TajweedSpan>[],
+                    style: typography.arabicQuran.copyWith(
+                      fontFamily: display.fontFamily.fontFamilyName,
+                      fontSize: display.arabicFontSize,
+                      height: 1.95,
+                    ),
+                  )
+                else
+                  Text(
+                    arabicText,
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.right,
+                    style: typography.arabicQuran.copyWith(
+                      fontFamily: display.fontFamily.fontFamilyName,
+                      fontSize: display.arabicFontSize,
+                      height: 1.95,
+                    ),
                   ),
-                ),
+                if (state.hasWordsPack &&
+                    display.showTransliteration &&
+                    (state.currentSuraWords[ayah.ayah]?.any(
+                          (WordRecord w) => w.transliteration != null,
+                        ) ??
+                        false))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      state.currentSuraWords[ayah.ayah]!
+                          .where((WordRecord w) => w.transliteration != null)
+                          .map((WordRecord w) => w.transliteration!)
+                          .join(' '),
+                      style: typography.uiBody.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: colors.textMuted,
+                      ),
+                    ),
+                  ),
+                if (state.hasWordsPack &&
+                    display.showWordByWord &&
+                    (state.currentSuraWords[ayah.ayah]?.isNotEmpty ?? false))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: <Widget>[
+                          for (final word in state.currentSuraWords[ayah.ayah]!)
+                            _WordInterlinearChip(
+                              word: word,
+                              fontFamily: display.fontFamily.fontFamilyName,
+                              showTransliteration: display.showTransliteration,
+                              colors: colors,
+                              typography: typography,
+                              onTap: onTapWord != null
+                                  ? () => onTapWord!(word)
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 for (final pack in selectedTranslations)
                   if (state.currentSuraTranslations[pack.packId]?[ayah.ayah] !=
                       null)
@@ -496,5 +563,75 @@ class _AyahStreamCard extends StatelessWidget {
       'v${pack.version}',
     ];
     return parts.join(' · ');
+  }
+}
+
+class _WordInterlinearChip extends StatelessWidget {
+  const _WordInterlinearChip({
+    required this.word,
+    required this.fontFamily,
+    required this.showTransliteration,
+    required this.colors,
+    required this.typography,
+    this.onTap,
+  });
+
+  final WordRecord word;
+  final String fontFamily;
+  final bool showTransliteration;
+  final AppColors colors;
+  final AppTypography typography;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(14);
+    return Material(
+      color: colors.surfaceAlt,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: colors.border),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                word.textAr,
+                textDirection: TextDirection.rtl,
+                style: typography.arabicAlt.copyWith(
+                  fontFamily: fontFamily,
+                  fontSize: 18,
+                  height: 1.4,
+                ),
+              ),
+              if (showTransliteration && word.transliteration != null)
+                Text(
+                  word.transliteration!,
+                  textDirection: TextDirection.ltr,
+                  style: typography.uiLabel.copyWith(
+                    fontSize: 10.5,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              if (word.gloss.trim().isNotEmpty)
+                Text(
+                  word.gloss.trim(),
+                  textDirection: TextDirection.ltr,
+                  style: typography.uiLabel.copyWith(
+                    fontSize: 11.5,
+                    color: colors.text,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

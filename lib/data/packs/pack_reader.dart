@@ -14,6 +14,7 @@ class PackReader {
   bool _disposed = false;
   Set<String>? _ayahColumnsCache;
   Set<String>? _suraColumnsCache;
+  Set<String>? _wordColumnsCache;
   Set<String>? _tablesCache;
 
   /// Opens a pack SQLite file strictly in read-only mode.
@@ -620,6 +621,134 @@ class PackReader {
     return rows.map(_mapTopic).toList(growable: false);
   }
 
+  // --- Words pack queries ---
+
+  Set<String> _wordColumns() {
+    final cached = _wordColumnsCache;
+    if (cached != null) return cached;
+    if (!_tableNames().contains('words')) {
+      _wordColumnsCache = <String>{};
+      return _wordColumnsCache!;
+    }
+    final rows = _db.select('PRAGMA table_info(words)');
+    final set = rows.map((Row r) => r['name'] as String).toSet();
+    _wordColumnsCache = set;
+    return set;
+  }
+
+  String _wordSelectColumns({String alias = ''}) {
+    final prefix = alias.isEmpty ? '' : '$alias.';
+    final cols = _wordColumns();
+    final parts = <String>[
+      '${prefix}sura',
+      '${prefix}ayah',
+      '${prefix}position',
+      '${prefix}text_ar',
+      '${prefix}text_norm',
+      '${prefix}transliteration',
+      '${prefix}lemma',
+      '${prefix}root',
+      '${prefix}pos',
+      '${prefix}gloss',
+      '${prefix}gloss_norm',
+      if (cols.contains('context_meaning')) '${prefix}context_meaning',
+      if (cols.contains('verb_form')) '${prefix}verb_form',
+      if (cols.contains('pronoun_note')) '${prefix}pronoun_note',
+      if (cols.contains('morphology')) '${prefix}morphology',
+      if (cols.contains('irab')) '${prefix}irab',
+    ];
+    return parts.join(', ');
+  }
+
+  List<WordRecord> getWordsBySura(int sura) {
+    if (!_tableNames().contains('words')) return const <WordRecord>[];
+    final selectCols = _wordSelectColumns();
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
+      FROM words
+      WHERE sura = ?
+      ORDER BY ayah ASC, position ASC
+      ''',
+      <Object?>[sura],
+    );
+    return rows.map(_mapWord).toList(growable: false);
+  }
+
+  List<WordRecord> getWordsByAyah(int sura, int ayah) {
+    if (!_tableNames().contains('words')) return const <WordRecord>[];
+    final selectCols = _wordSelectColumns();
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
+      FROM words
+      WHERE sura = ? AND ayah = ?
+      ORDER BY position ASC
+      ''',
+      <Object?>[sura, ayah],
+    );
+    return rows.map(_mapWord).toList(growable: false);
+  }
+
+  List<WordRecord> getWordsByRoot(String root, {int limit = 500}) {
+    if (!_tableNames().contains('words')) return const <WordRecord>[];
+    final selectCols = _wordSelectColumns();
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
+      FROM words
+      WHERE root = ?
+      ORDER BY sura ASC, ayah ASC, position ASC
+      LIMIT ?
+      ''',
+      <Object?>[root, limit],
+    );
+    return rows.map(_mapWord).toList(growable: false);
+  }
+
+  List<WordRecord> searchWords(String normalizedQuery, {int limit = 50}) {
+    if (!_tableNames().contains('words_fts')) return const <WordRecord>[];
+    final selectCols = _wordSelectColumns(alias: 'w');
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
+      FROM words_fts f
+      JOIN words w ON w.rowid = f.rowid
+      WHERE words_fts MATCH ?
+      ORDER BY w.sura ASC, w.ayah ASC, w.position ASC
+      LIMIT ?
+      ''',
+      <Object?>[normalizedQuery, limit],
+    );
+    return rows.map(_mapWord).toList(growable: false);
+  }
+
+  // --- Tajweed pack queries ---
+
+  List<TajweedSpan> getTajweedBySura(int sura) {
+    if (!_tableNames().contains('spans')) return const <TajweedSpan>[];
+    final rows = _db.select(
+      '''
+      SELECT sura, ayah, start_offset, end_offset, rule
+      FROM spans
+      WHERE sura = ?
+      ORDER BY ayah ASC, start_offset ASC
+      ''',
+      <Object?>[sura],
+    );
+    return rows
+        .map(
+          (Row r) => TajweedSpan(
+            sura: r['sura'] as int,
+            ayah: r['ayah'] as int,
+            startOffset: r['start_offset'] as int,
+            endOffset: r['end_offset'] as int,
+            rule: r['rule'] as String,
+          ),
+        )
+        .toList(growable: false);
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -691,6 +820,37 @@ class PackReader {
       title: r['title'] as String,
       titleNorm: r['title_norm'] as String,
       description: r['description'] as String?,
+    );
+  }
+
+  String? _nonEmpty(Object? raw) {
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  WordRecord _mapWord(Row r) {
+    final cols = _wordColumns();
+    return WordRecord(
+      sura: r['sura'] as int,
+      ayah: r['ayah'] as int,
+      position: r['position'] as int,
+      textAr: r['text_ar'] as String,
+      textNorm: r['text_norm'] as String,
+      transliteration: _nonEmpty(r['transliteration']),
+      lemma: _nonEmpty(r['lemma']),
+      root: _nonEmpty(r['root']),
+      pos: _nonEmpty(r['pos']),
+      gloss: r['gloss'] as String,
+      glossNorm: r['gloss_norm'] as String,
+      contextMeaning:
+          cols.contains('context_meaning') ? _nonEmpty(r['context_meaning']) : null,
+      verbForm: cols.contains('verb_form') ? _nonEmpty(r['verb_form']) : null,
+      pronounNote:
+          cols.contains('pronoun_note') ? _nonEmpty(r['pronoun_note']) : null,
+      morphology:
+          cols.contains('morphology') ? _nonEmpty(r['morphology']) : null,
+      irab: cols.contains('irab') ? _nonEmpty(r['irab']) : null,
     );
   }
 }

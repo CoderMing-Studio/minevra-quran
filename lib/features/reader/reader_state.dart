@@ -53,6 +53,9 @@ class ReaderDisplaySettings {
     this.showPauseMarks = true,
     this.arabicFontSize = 28,
     this.translationFontSize = 16.5,
+    this.showWordByWord = true,
+    this.showTransliteration = false,
+    this.showTajweed = true,
   });
 
   final ArabicFontFamily fontFamily;
@@ -61,6 +64,9 @@ class ReaderDisplaySettings {
   final bool showPauseMarks;
   final double arabicFontSize;
   final double translationFontSize;
+  final bool showWordByWord;
+  final bool showTransliteration;
+  final bool showTajweed;
 
   ReaderDisplaySettings copyWith({
     ArabicFontFamily? fontFamily,
@@ -69,6 +75,9 @@ class ReaderDisplaySettings {
     bool? showPauseMarks,
     double? arabicFontSize,
     double? translationFontSize,
+    bool? showWordByWord,
+    bool? showTransliteration,
+    bool? showTajweed,
   }) {
     return ReaderDisplaySettings(
       fontFamily: fontFamily ?? this.fontFamily,
@@ -77,6 +86,9 @@ class ReaderDisplaySettings {
       showPauseMarks: showPauseMarks ?? this.showPauseMarks,
       arabicFontSize: arabicFontSize ?? this.arabicFontSize,
       translationFontSize: translationFontSize ?? this.translationFontSize,
+      showWordByWord: showWordByWord ?? this.showWordByWord,
+      showTransliteration: showTransliteration ?? this.showTransliteration,
+      showTajweed: showTajweed ?? this.showTajweed,
     );
   }
 }
@@ -91,6 +103,10 @@ class ReaderState {
     this.defaultTranslationId,
     this.installedTafsirs = const <InstalledPack>[],
     this.selectedTafsirIds = const <String>[],
+    this.activeWordsPack,
+    this.activeTajweedPack,
+    this.currentSuraWords = const <int, List<WordRecord>>{},
+    this.currentSuraTajweed = const <int, List<TajweedSpan>>{},
     this.availableScripts = const <ArabicScriptOption>[
       ArabicScriptOption.uthmani,
     ],
@@ -128,6 +144,13 @@ class ReaderState {
   final String? defaultTranslationId;
   final List<InstalledPack> installedTafsirs;
   final List<String> selectedTafsirIds;
+  final InstalledPack? activeWordsPack;
+  final InstalledPack? activeTajweedPack;
+  final Map<int, List<WordRecord>> currentSuraWords;
+  final Map<int, List<TajweedSpan>> currentSuraTajweed;
+
+  bool get hasWordsPack => activeWordsPack != null;
+  bool get hasTajweedPack => activeTajweedPack != null;
   final List<ArabicScriptOption> availableScripts;
   final List<SuraInfo> suras;
   final List<int> availablePages;
@@ -201,6 +224,10 @@ class ReaderState {
     bool clearDefaultTranslation = false,
     List<InstalledPack>? installedTafsirs,
     List<String>? selectedTafsirIds,
+    InstalledPack? activeWordsPack,
+    InstalledPack? activeTajweedPack,
+    Map<int, List<WordRecord>>? currentSuraWords,
+    Map<int, List<TajweedSpan>>? currentSuraTajweed,
     List<ArabicScriptOption>? availableScripts,
     List<SuraInfo>? suras,
     List<int>? availablePages,
@@ -242,6 +269,10 @@ class ReaderState {
           : (defaultTranslationId ?? this.defaultTranslationId),
       installedTafsirs: installedTafsirs ?? this.installedTafsirs,
       selectedTafsirIds: selectedTafsirIds ?? this.selectedTafsirIds,
+      activeWordsPack: activeWordsPack ?? this.activeWordsPack,
+      activeTajweedPack: activeTajweedPack ?? this.activeTajweedPack,
+      currentSuraWords: currentSuraWords ?? this.currentSuraWords,
+      currentSuraTajweed: currentSuraTajweed ?? this.currentSuraTajweed,
       availableScripts: availableScripts ?? this.availableScripts,
       suras: suras ?? this.suras,
       availablePages: availablePages ?? this.availablePages,
@@ -292,6 +323,9 @@ class ReaderController extends Notifier<ReaderState> {
   static const String _keySelectedTafsirs = 'reader.selected_tafsirs';
   static const String _keyLastSura = 'reader.last_sura';
   static const String _keyLastAyah = 'reader.last_ayah';
+  static const String _keyShowWordByWord = 'reader.show_word_by_word';
+  static const String _keyShowTransliteration = 'reader.show_transliteration';
+  static const String _keyShowTajweed = 'reader.show_tajweed';
 
   @override
   ReaderState build() {
@@ -317,6 +351,10 @@ class ReaderController extends Notifier<ReaderState> {
             settingsRepo?.getRaw(_keyTransSize) ?? '',
           ) ??
           16.5,
+      showWordByWord: settingsRepo?.getRaw(_keyShowWordByWord) != 'false',
+      showTransliteration:
+          settingsRepo?.getRaw(_keyShowTransliteration) == 'true',
+      showTajweed: settingsRepo?.getRaw(_keyShowTajweed) != 'false',
     );
 
     final bookmarkKeys =
@@ -340,6 +378,11 @@ class ReaderController extends Notifier<ReaderState> {
     final quranPacks = registry.listByType(PackType.quran);
     final translationPacks = registry.listByType(PackType.translation);
     final tafsirPacks = registry.listByType(PackType.tafsir);
+    final wordsPacks = registry.listByType(PackType.words);
+    final tajweedPacks = registry.listByType(PackType.tajweed);
+    final activeWordsPack = wordsPacks.isNotEmpty ? wordsPacks.first : null;
+    final activeTajweedPack =
+        tajweedPacks.isNotEmpty ? tajweedPacks.first : null;
 
     if (quranPacks.isEmpty) {
       return ReaderState(
@@ -438,6 +481,14 @@ class ReaderController extends Notifier<ReaderState> {
       sura: currentSura,
       selectedIds: selectedTafsirIds,
     );
+    final currentSuraWords = _loadWordsForSura(
+      sura: currentSura,
+      wordsPackId: activeWordsPack?.packId,
+    );
+    final currentSuraTajweed = _loadTajweedForSura(
+      sura: currentSura,
+      tajweedPackId: activeTajweedPack?.packId,
+    );
 
     final bismillahText = _resolveBismillahText(meta, quranReader);
 
@@ -449,6 +500,8 @@ class ReaderController extends Notifier<ReaderState> {
       defaultTranslationId: defaultTranslationId,
       installedTafsirs: tafsirPacks,
       selectedTafsirIds: selectedTafsirIds,
+      activeWordsPack: activeWordsPack,
+      activeTajweedPack: activeTajweedPack,
       availableScripts: availableScripts,
       suras: suras,
       availablePages: availablePages,
@@ -462,6 +515,8 @@ class ReaderController extends Notifier<ReaderState> {
       currentSuraAyahs: currentSuraAyahs,
       currentSuraTranslations: currentSuraTranslations,
       currentSuraTafsirs: currentSuraTafsirs,
+      currentSuraWords: currentSuraWords,
+      currentSuraTajweed: currentSuraTajweed,
       bookmarkKeys: bookmarkKeys,
       tracks: tracks,
       activeTrack: activeTrack,
@@ -561,6 +616,60 @@ class ReaderController extends Notifier<ReaderState> {
       }
     }
     return result;
+  }
+
+  Map<int, List<WordRecord>> _loadWordsForSura({
+    required int sura,
+    required String? wordsPackId,
+  }) {
+    final registry = ref.read(packRegistryProvider);
+    if (registry == null || wordsPackId == null) {
+      return const <int, List<WordRecord>>{};
+    }
+    try {
+      final words = registry.openReader(wordsPackId).getWordsBySura(sura);
+      final map = <int, List<WordRecord>>{};
+      for (final w in words) {
+        map.putIfAbsent(w.ayah, () => <WordRecord>[]).add(w);
+      }
+      return map;
+    } on Object {
+      return const <int, List<WordRecord>>{};
+    }
+  }
+
+  Map<int, List<TajweedSpan>> _loadTajweedForSura({
+    required int sura,
+    required String? tajweedPackId,
+  }) {
+    final registry = ref.read(packRegistryProvider);
+    if (registry == null || tajweedPackId == null) {
+      return const <int, List<TajweedSpan>>{};
+    }
+    try {
+      final spans = registry.openReader(tajweedPackId).getTajweedBySura(sura);
+      final map = <int, List<TajweedSpan>>{};
+      for (final s in spans) {
+        map.putIfAbsent(s.ayah, () => <TajweedSpan>[]).add(s);
+      }
+      return map;
+    } on Object {
+      return const <int, List<TajweedSpan>>{};
+    }
+  }
+
+  /// Queries all occurrences of [root] across the active `words` pack.
+  List<WordRecord> loadRootOccurrences(String root) {
+    final registry = ref.read(packRegistryProvider);
+    final wordsPackId = state.activeWordsPack?.packId;
+    if (registry == null || wordsPackId == null || root.trim().isEmpty) {
+      return const <WordRecord>[];
+    }
+    try {
+      return registry.openReader(wordsPackId).getWordsByRoot(root.trim());
+    } on Object {
+      return const <WordRecord>[];
+    }
   }
 
   List<AyahRecord> loadAyahsForPage(int page) {
@@ -716,6 +825,18 @@ class ReaderController extends Notifier<ReaderState> {
             sura: target.sura,
             selectedIds: state.selectedTafsirIds,
           );
+    final words = !suraChanged && state.currentSuraWords.isNotEmpty
+        ? state.currentSuraWords
+        : _loadWordsForSura(
+            sura: target.sura,
+            wordsPackId: state.activeWordsPack?.packId,
+          );
+    final tajweed = !suraChanged && state.currentSuraTajweed.isNotEmpty
+        ? state.currentSuraTajweed
+        : _loadTajweedForSura(
+            sura: target.sura,
+            tajweedPackId: state.activeTajweedPack?.packId,
+          );
 
     _persistPosition(
       sura: target.sura,
@@ -734,6 +855,8 @@ class ReaderController extends Notifier<ReaderState> {
       currentSuraAyahs: suraAyahs,
       currentSuraTranslations: translations,
       currentSuraTafsirs: tafsirs,
+      currentSuraWords: words,
+      currentSuraTajweed: tajweed,
       clearSelectedAyah: true,
       tracks: readingRepo?.listTracks() ?? state.tracks,
       activeTrack: readingRepo?.getActiveTrack() ?? state.activeTrack,
@@ -766,6 +889,18 @@ class ReaderController extends Notifier<ReaderState> {
             selectedIds: state.selectedTafsirIds,
           )
         : state.currentSuraTafsirs;
+    final words = suraChanged
+        ? _loadWordsForSura(
+            sura: first.sura,
+            wordsPackId: state.activeWordsPack?.packId,
+          )
+        : state.currentSuraWords;
+    final tajweed = suraChanged
+        ? _loadTajweedForSura(
+            sura: first.sura,
+            tajweedPackId: state.activeTajweedPack?.packId,
+          )
+        : state.currentSuraTajweed;
 
     _persistPosition(
       sura: first.sura,
@@ -784,6 +919,8 @@ class ReaderController extends Notifier<ReaderState> {
       currentSuraAyahs: suraAyahs,
       currentSuraTranslations: translations,
       currentSuraTafsirs: tafsirs,
+      currentSuraWords: words,
+      currentSuraTajweed: tajweed,
       clearSelectedAyah: true,
       tracks: readingRepo?.listTracks() ?? state.tracks,
       activeTrack: readingRepo?.getActiveTrack() ?? state.activeTrack,
@@ -928,6 +1065,33 @@ class ReaderController extends Notifier<ReaderState> {
         ?.setRaw(_keyTransSize, clamped.toStringAsFixed(1));
     state = state.copyWith(
       display: state.display.copyWith(translationFontSize: clamped),
+    );
+  }
+
+  void setShowWordByWord(bool show) {
+    ref
+        .read(userSettingsRepositoryProvider)
+        ?.setRaw(_keyShowWordByWord, show ? 'true' : 'false');
+    state = state.copyWith(
+      display: state.display.copyWith(showWordByWord: show),
+    );
+  }
+
+  void setShowTransliteration(bool show) {
+    ref
+        .read(userSettingsRepositoryProvider)
+        ?.setRaw(_keyShowTransliteration, show ? 'true' : 'false');
+    state = state.copyWith(
+      display: state.display.copyWith(showTransliteration: show),
+    );
+  }
+
+  void setShowTajweed(bool show) {
+    ref
+        .read(userSettingsRepositoryProvider)
+        ?.setRaw(_keyShowTajweed, show ? 'true' : 'false');
+    state = state.copyWith(
+      display: state.display.copyWith(showTajweed: show),
     );
   }
 

@@ -22,12 +22,14 @@
 - **Durum:** Tamamlandı ve CI yeşil doğrulandı (25/25 test yeşil).
 
 ## ADIM 7 — Arama ve konu fihristi
+- **Durum:** Tamamlandı ve CI yeşil doğrulandı.
+
+## ADIM 8 — Kelime kelime analiz, kök ve Arapça öğrenme
 - **Durum:** Kod ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
 - **Tamamlananlar:**
-  - **FTS5 Tam Metin Arama Motoru (`SearchEngine`):** `Isolate.run` içinde çalışarak Arapça (`ayahs_fts`), meal (`verses_fts`) ve tefsir (`blocks_fts`) paketlerinde `TextNormalizer` kurallarıyla (hareke/hemze ve Türkçe İ/ı/â duyarsız) sayfalanmış arama yapar.
-  - **Kapsam Filtreleri ve Gruplama (`SearchScreen`, `SearchController`):** Kaynak türü (Kur'an / Meal / Tefsir), belirli sure, Mekkî/Medenî filtreleri ve Düz liste / Sureye göre / Kaynağa göre gruplama eklendi.
-  - **Vurgulanmış Eşleşme Parçaları (`HighlightedSnippet`):** Normalize-duyarlı eşleşme vurgulaması ile gösterilen metni bozmadan eşleşen kelimeler vurgulanır.
-  - **Doğrudan Ayet / Sure Gidişi (`SearchEngine.resolveDirectJumps`):** `"2:255"`, `"2 255"`, sure numarası ve sure adı eşleşmelerinde anlık geçiş kartı çıkar.
-  - **Son Aramalar ve Kayıtlı Aramalar (`SearchRepository`):** `user.db` içindeki `recent_searches` ve `saved_searches` tabloları tam bağlandı.
-  - **Konu Fihristi (`TopicsIndexView`, `PackReader`):** Kurulu `topics` paketlerinde `parent_id` hiyerarşisi, ekmek kırıntısı (breadcrumb) gezinmesi, konu FTS5 araması ve ilgili ayet aralıklarına tek dokunuşla geçiş eklendi.
-  - **Testler (`test/search_and_topics_test.dart`):** Normalizasyon uyumu, kapsam filtreleri, sayfalama, 1.000+ ayetlik sentetik pakette `Isolate.run` hız testi, son/kayıtlı aramalar, hiyerarşik konu fihristi ve `SearchScreen` widget testi eklendi.
+  - **`words` Paketi ve Satır Altı Katman (`PackReader`, `VerseStreamView`):** `words` paketi kuruluysa ayet altında kelime kelime anlam çipleri ve açılıp kapanabilen latinize okunuş (transkripsiyon) katmanı gösterilir; paket yoksa özellik tamamen gizlenir.
+  - **Kelime Analiz Paneli (`WordAnalysisSheet`):** Kelimeye dokununca kök, tür, lemma, bağlama göre anlam, fiil çekimi, zamir/ek, sarf-nahiv ve irab alanları yalnızca pakette doluysa gösterilir (boş kutu yok).
+  - **Kök (Cezir) Geçişleri (`RootOccurrencesSheet`):** Köke dokununca Kur'an genelindeki tüm geçişler türev/lemma bazında gruplanarak listelenir ve tek dokunuşla ilgili ayete gidilir.
+  - **Tecvid Renklendirme (`TajweedPalette`, `TajweedText`, `TajweedLegendSheet`):** `tajweed` paketi kuruluysa kural aralıklarına göre açık/koyu tema uyumlu renklendirme ve renk açıklaması paneli sunulur; paket yoksa seçenek gizlenir.
+  - **Arama Entegrasyonu (`SearchEngine`, `SearchScreen`):** `words` paketi kuruluysa kök (cezir) ve kelime/anlam araması `Isolate.run` arama motoruna entegre edildi.
+  - **Testler (`test/words_root_and_tajweed_test.dart`):** Kelime analizi (yalnızca dolu alanların gösterimi), kök geçişleri gruplaması, tecvid renklendirme ve kök araması testleri eklendi.

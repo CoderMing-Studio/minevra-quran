@@ -25,6 +25,7 @@ import 'widgets/source_manager_sheet.dart';
 import 'widgets/sura_info_sheet.dart';
 import 'widgets/tafsir_accordion_card.dart';
 import 'widgets/verse_stream_view.dart';
+import 'widgets/word_analysis_sheet.dart';
 
 /// Core Quran reading screen supporting Verse Stream and RTL Mushaf modes,
 /// parallel translations & range-matched tafsirs, Focus (Zen) mode, quick jump,
@@ -96,6 +97,43 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         context: context,
         title: l10n.readerTracksTitle,
         builder: (BuildContext sheetContext) => const ReadingTracksSheet(),
+      ),
+    );
+  }
+
+  void _openWordAnalysis(WordRecord word) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.read(readerProvider);
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: l10n.wordAnalysisTitle,
+        builder: (BuildContext sheetContext) => WordAnalysisSheet(
+          word: word,
+          fontFamily: state.display.fontFamily.fontFamilyName,
+          onTapRoot: (String root) {
+            Navigator.of(sheetContext).pop();
+            _openRootOccurrences(root);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openRootOccurrences(String root) {
+    final l10n = AppLocalizations.of(context);
+    final controller = ref.read(readerProvider.notifier);
+    final occurrences = controller.loadRootOccurrences(root);
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: l10n.wordRootOccurrencesTitle,
+        builder: (BuildContext sheetContext) => RootOccurrencesSheet(
+          root: root,
+          occurrences: occurrences,
+          onJumpToAyah: (int sura, int ayah) =>
+              controller.goToAyah(sura, ayah, recordProgress: true),
+        ),
       ),
     );
   }
@@ -461,6 +499,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onTapFootnote: _openFootnotePreview,
                       onTapCrossRef: _openCrossRefPreview,
                       onOpenFullTafsir: _openFullTafsir,
+                      onTapWord: _openWordAnalysis,
                     )
                   : MushafPageView(
                       state: state,

@@ -277,6 +277,85 @@ abstract final class SearchEngine {
               );
             }
           case PackType.words:
+            // Match exact/normalized root first, then FTS5 on text_norm & gloss_norm.
+            final arNorm = TextNormalizer.normalizeArabic(req.query);
+            final seenWordKeys = <String>{};
+            if (arNorm.isNotEmpty) {
+              final rootRows = db.select(
+                '''
+                SELECT sura, ayah, position, text_ar, root, gloss
+                FROM words
+                WHERE root = ? OR root = ?
+                ORDER BY sura ASC, ayah ASC, position ASC
+                LIMIT ?
+                ''',
+                <Object?>[req.query.trim(), arNorm, perPackLimit],
+              );
+              for (final r in rootRows) {
+                final sura = r['sura'] as int;
+                if (req.allowedSuras != null &&
+                    !req.allowedSuras!.contains(sura)) {
+                  continue;
+                }
+                final ayah = r['ayah'] as int;
+                final pos = r['position'] as int;
+                final key = '$sura:$ayah:$pos';
+                if (!seenWordKeys.add(key)) continue;
+                final rootVal = r['root'] as String? ?? '';
+                final textAr = r['text_ar'] as String;
+                final gloss = r['gloss'] as String;
+                collected.add(
+                  SearchResultItem(
+                    packId: target.packId,
+                    packTitle: '${target.title} · $rootVal',
+                    packType: target.type,
+                    lang: target.lang,
+                    sura: sura,
+                    ayah: ayah,
+                    endAyah: ayah,
+                    text: '$textAr — $gloss',
+                  ),
+                );
+              }
+            }
+            final ftsRows = db.select(
+              '''
+              SELECT w.sura, w.ayah, w.position, w.text_ar, w.root, w.gloss
+              FROM words_fts f
+              JOIN words w ON w.rowid = f.rowid
+              WHERE words_fts MATCH ?
+              ORDER BY w.sura ASC, w.ayah ASC, w.position ASC
+              LIMIT ?
+              ''',
+              <Object?>[matchExpr, perPackLimit],
+            );
+            for (final r in ftsRows) {
+              final sura = r['sura'] as int;
+              if (req.allowedSuras != null &&
+                  !req.allowedSuras!.contains(sura)) {
+                continue;
+              }
+              final ayah = r['ayah'] as int;
+              final pos = r['position'] as int;
+              final key = '$sura:$ayah:$pos';
+              if (!seenWordKeys.add(key)) continue;
+              final rootVal = r['root'] as String? ?? '';
+              final textAr = r['text_ar'] as String;
+              final gloss = r['gloss'] as String;
+              final titleSuffix = rootVal.isNotEmpty ? ' · $rootVal' : '';
+              collected.add(
+                SearchResultItem(
+                  packId: target.packId,
+                  packTitle: '${target.title}$titleSuffix',
+                  packType: target.type,
+                  lang: target.lang,
+                  sura: sura,
+                  ayah: ayah,
+                  endAyah: ayah,
+                  text: '$textAr — $gloss',
+                ),
+              );
+            }
           case PackType.tajweed:
           case PackType.topics:
           case PackType.hadith:

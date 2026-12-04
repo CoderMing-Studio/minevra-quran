@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +11,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../settings/app_settings_state.dart';
 import '../arabic_display_formatter.dart';
 import '../reader_state.dart';
+import 'word_analysis_sheet.dart';
 
 /// Bottom sheet for Arabic font/script, harakat/pause marks, font sizes,
 /// multi-translation selection, Keep Screen On, and Focus (Zen) mode.
@@ -116,6 +119,60 @@ class ReaderSettingsSheet extends ConsumerWidget {
               activeColor: colors.accent,
               onChanged: controller.setTranslationFontSize,
             ),
+            if (state.hasWordsPack) ...<Widget>[
+              const Divider(height: 16),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                activeColor: colors.accent,
+                title: Text(l10n.readerShowWordByWord, style: typography.uiBody),
+                value: state.display.showWordByWord,
+                onChanged: controller.setShowWordByWord,
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                activeColor: colors.accent,
+                title: Text(
+                  l10n.readerShowTransliteration,
+                  style: typography.uiBody,
+                ),
+                value: state.display.showTransliteration,
+                onChanged: controller.setShowTransliteration,
+              ),
+            ],
+            if (state.hasTajweedPack) ...<Widget>[
+              const Divider(height: 16),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                activeColor: colors.accent,
+                title: Text(l10n.readerShowTajweed, style: typography.uiBody),
+                value: state.display.showTajweed,
+                onChanged: controller.setShowTajweed,
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () {
+                    unawaited(
+                      showAppBottomSheet<void>(
+                        context: context,
+                        title: l10n.tajweedLegendTitle,
+                        builder: (BuildContext sheetContext) =>
+                            const TajweedLegendSheet(),
+                      ),
+                    );
+                  },
+                  icon: Icon(
+                    Icons.palette_outlined,
+                    size: 16,
+                    color: colors.accent,
+                  ),
+                  label: Text(
+                    l10n.tajweedLegendTitle,
+                    style: typography.uiLabel.copyWith(color: colors.accent),
+                  ),
+                ),
+              ),
+            ],
             if (state.installedTranslations.isNotEmpty) ...<Widget>[
               const Divider(height: 16),
               Text(

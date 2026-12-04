@@ -20,6 +20,7 @@ class SearchFilters {
     this.includeQuran = true,
     this.includeTranslations = true,
     this.includeTafsirs = true,
+    this.includeWords = true,
     this.selectedPackIds = const <String>{},
     this.suraFilter,
     this.revelationFilter = RevelationFilter.all,
@@ -28,6 +29,7 @@ class SearchFilters {
   final bool includeQuran;
   final bool includeTranslations;
   final bool includeTafsirs;
+  final bool includeWords;
 
   /// When non-empty, restricts search to only these pack IDs.
   final Set<String> selectedPackIds;
@@ -41,6 +43,7 @@ class SearchFilters {
     bool? includeQuran,
     bool? includeTranslations,
     bool? includeTafsirs,
+    bool? includeWords,
     Set<String>? selectedPackIds,
     int? suraFilter,
     bool clearSuraFilter = false,
@@ -50,6 +53,7 @@ class SearchFilters {
       includeQuran: includeQuran ?? this.includeQuran,
       includeTranslations: includeTranslations ?? this.includeTranslations,
       includeTafsirs: includeTafsirs ?? this.includeTafsirs,
+      includeWords: includeWords ?? this.includeWords,
       selectedPackIds: selectedPackIds ?? this.selectedPackIds,
       suraFilter: clearSuraFilter ? null : (suraFilter ?? this.suraFilter),
       revelationFilter: revelationFilter ?? this.revelationFilter,
@@ -60,6 +64,7 @@ class SearchFilters {
         'includeQuran': includeQuran,
         'includeTranslations': includeTranslations,
         'includeTafsirs': includeTafsirs,
+        'includeWords': includeWords,
         'selectedPackIds': selectedPackIds.toList(growable: false),
         'suraFilter': suraFilter,
         'revelationFilter': revelationFilter.name,
@@ -79,6 +84,7 @@ class SearchFilters {
       includeQuran: map['includeQuran'] as bool? ?? true,
       includeTranslations: map['includeTranslations'] as bool? ?? true,
       includeTafsirs: map['includeTafsirs'] as bool? ?? true,
+      includeWords: map['includeWords'] as bool? ?? true,
       selectedPackIds: ids,
       suraFilter: map['suraFilter'] as int?,
       revelationFilter: rev,

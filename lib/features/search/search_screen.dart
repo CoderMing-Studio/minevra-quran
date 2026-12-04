@@ -107,6 +107,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final state = ref.watch(searchProvider);
     final controller = ref.read(searchProvider.notifier);
     final suras = ref.watch(readerProvider.select((ReaderState s) => s.suras));
+    final hasWordsPack = ref.watch(
+      readerProvider.select((ReaderState s) => s.hasWordsPack),
+    );
 
     final directJumps = SearchEngine.resolveDirectJumps(
       rawQuery: _queryController.text,
@@ -249,6 +252,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                     ),
                   ),
+                  if (hasWordsPack) ...<Widget>[
+                    const SizedBox(width: 6),
+                    FilterCountChip(
+                      label: l10n.searchFilterRootWords,
+                      selected: state.filters.includeWords,
+                      onTap: () => unawaited(
+                        controller.updateFilters(
+                          state.filters.copyWith(
+                            includeWords: !state.filters.includeWords,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: 6),
                   FilterCountChip(
                     label: state.filters.revelationFilter ==

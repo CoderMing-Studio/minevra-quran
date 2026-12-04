@@ -372,3 +372,61 @@ class TopicAyahRange {
   String get referenceLabel =>
       startAyah == endAyah ? '$sura:$startAyah' : '$sura:$startAyah-$endAyah';
 }
+
+@immutable
+class WordRecord {
+  const WordRecord({
+    required this.sura,
+    required this.ayah,
+    required this.position,
+    required this.textAr,
+    required this.textNorm,
+    required this.gloss,
+    required this.glossNorm,
+    this.transliteration,
+    this.lemma,
+    this.root,
+    this.pos,
+    this.contextMeaning,
+    this.verbForm,
+    this.pronounNote,
+    this.morphology,
+    this.irab,
+  });
+
+  final int sura;
+  final int ayah;
+  final int position;
+  final String textAr;
+  final String textNorm;
+  final String? transliteration;
+  final String? lemma;
+  final String? root;
+  final String? pos;
+  final String gloss;
+  final String glossNorm;
+  final String? contextMeaning;
+  final String? verbForm;
+  final String? pronounNote;
+  final String? morphology;
+  final String? irab;
+
+  String get referenceLabel => '$sura:$ayah';
+}
+
+@immutable
+class TajweedSpan {
+  const TajweedSpan({
+    required this.sura,
+    required this.ayah,
+    required this.startOffset,
+    required this.endOffset,
+    required this.rule,
+  });
+
+  final int sura;
+  final int ayah;
+  final int startOffset;
+  final int endOffset;
+  final String rule;
+}
