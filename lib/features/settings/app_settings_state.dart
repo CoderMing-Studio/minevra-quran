@@ -12,6 +12,7 @@ class AppSettings {
     this.reduceMotion = false,
     this.onboardingCompleted = true,
     this.keepScreenOn = true,
+    this.updateCheckEnabled = false,
   });
 
   final AppThemeMode themeMode;
@@ -19,6 +20,7 @@ class AppSettings {
   final bool reduceMotion;
   final bool onboardingCompleted;
   final bool keepScreenOn;
+  final bool updateCheckEnabled;
 
   AppSettings copyWith({
     AppThemeMode? themeMode,
@@ -26,6 +28,7 @@ class AppSettings {
     bool? reduceMotion,
     bool? onboardingCompleted,
     bool? keepScreenOn,
+    bool? updateCheckEnabled,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -33,6 +36,7 @@ class AppSettings {
       reduceMotion: reduceMotion ?? this.reduceMotion,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+      updateCheckEnabled: updateCheckEnabled ?? this.updateCheckEnabled,
     );
   }
 }
@@ -70,6 +74,18 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
   void setKeepScreenOn(bool value) {
     state = state.copyWith(keepScreenOn: value);
     ref.read(userSettingsRepositoryProvider)?.saveKeepScreenOn(value);
+  }
+
+  void setUpdateCheckEnabled(bool value) {
+    state = state.copyWith(updateCheckEnabled: value);
+    ref.read(userSettingsRepositoryProvider)?.saveUpdateCheckEnabled(value);
+  }
+
+  void reloadFromDb() {
+    final repo = ref.read(userSettingsRepositoryProvider);
+    if (repo != null) {
+      state = repo.load();
+    }
   }
 
   void completeOnboarding() {

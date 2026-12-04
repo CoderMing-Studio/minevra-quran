@@ -34,11 +34,15 @@
 - **Durum:** Tamamlandı ve CI yeşil doğrulandı (`003_memorization.sql`, 5 kutulu Leitner zamanlayıcı, sessiz ayet/kelime ezber ekranı, günlük ezber hedefi ve Bugün kartı).
 
 ## ADIM 11 — Hadis ve İslami kaynaklar
-- **Durum:** Kod ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
+- **Durum:** Tamamlandı ve CI yeşil doğrulandı (hadis/kaynak veri katmanı, ayet ilişkili hadis kartı, meal/tefsir içi kavram önizlemesi, `/reference` ekranı, FTS5 arama entegrasyonu).
+
+## ADIM 12 — Yedekleme, güncelleme güvenliği, performans ve cila
+- **Durum:** Kod, dokümantasyon ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
 - **Tamamlananlar:**
-  - **Hadis ve Kaynak Veri Katmanı (`pack_models.dart`, `pack_reader.dart`):** `docs/PACK_SPEC.md` şemasına uyumlu `HadithCollectionRecord`, `HadithRecord`, `AyahLinkRecord`, `ReferenceCategory`, `ReferenceEntryRecord`, `ReferenceTermTarget` modelleri ve salt-okunur `PackReader` sorguları (`getHadithsBySura`, `getHadithsByAyah`, `getReferenceEntries`, `getReferenceTermTargets`, FTS5 aramaları) eklendi. Sıhhat derecesi (`grade`) yalnızca pakette varsa gösterilir.
-  - **Ayet Ekranında İlişkili Hadisler (`HadithAyahCard`, `ReaderState`, `VerseStreamView`):** Yüklü `hadith` paketi varsa aktif sure için ayetle ilişkili hadisler tek sorguda yüklenir ve ilgili ayetin altında açılır/kapanır kart olarak gösterilir.
-  - **Meal / Tefsir İçi Kavram ve Şahsiyet Önizlemesi (`ReferenceTermMatcher`, `RichMarkupText`, `TafsirAccordionCard`, `showReferenceEntrySheet`):** Yüklü `reference` paketi varsa meal ve tefsir metinlerinde geçen kavram/şahsiyet adları metni değiştirmeden tıklanabilir olur; dokununca Markdown içerik, kaynak ve ilgili ayet bağlantıları açılır.
-  - **İslami Kaynaklar Ekranı (`ReferenceState`, `ReferenceScreen`, `/reference`):** Kategori (`Kavram`, `Şahsiyet`, `Kıssa`, `Yer`, `Kronoloji`), koleksiyon ve anlık filtreleme ile göz atma eklendi. `TodayScreen` ve `MeScreen` üzerindeki erişim kartları yalnızca ilgili paket yüklüyse görünür.
-  - **Arama Entegrasyonu (`SearchEngine`, `SearchState`, `SearchScreen`):** `Isolate.run` içinde `hadiths_fts` ve `entries_fts` araması, yalnızca paket yüklüyse görünen `Hadis`/`Kaynak` filtre çipleri ve sonuçtan doğrudan detay önizlemesi eklendi.
-  - **Testler (`test/hadith_and_reference_test.dart`):** Paket yokken hiçbir hadis/kaynak öğesinin görünmediği, sentetik `hadith`/`reference` paketleriyle FTS5 araması, sıhhat derecesi kuralı, ayet hadis kartı ve `ReferenceScreen` davranışı doğrulandı.
+  - **Yedekle / Geri Yükle (`UserBackupService`, `SettingsScreen`):** Tüm `user.db` kullanıcı tabloları (notlar, etiketler, vurgular, pasaj vurguları, favoriler, yer imleri, koleksiyonlar, ilerleme, ezber, ayarlar) ve kurulu paket manifesti tek JSON/GZip dosyasında dışa aktarılır; `Birleştir (merge)` veya `Değiştir (replace)` modlarıyla geri yüklenir ve cihazda kurulu olmayan paketler için yeniden indirme önerisi sunulur.
+  - **Güncelleme Dayanıklılığı:** `PackDownloadManager.cleanupStalePartialDownloads()` ile yarım kalmış `.part`/`.installing.sqlite` temizliği, `v1 → v3` şema yükseltme ve uyumsuz paket şema sürümü (`UnsupportedPackSchemaException`, dosya silinmeden) testleri eklendi.
+  - **İsteğe Bağlı Güncelleme Denetimi (`AppUpdateChecker`):** Varsayılan olarak kapalı (`updateCheckEnabled = false`); yalnızca kullanıcı açıkça etkinleştirip butona bastığında GitHub Releases `latest` sürümünü kontrol eder ve APK bağlantısını sunar.
+  - **Hakkında → Kaynaklar ve Lisanslar (`AboutScreen`, `/about`):** Uygulama sürümü, gizlilik özeti, kurulu tüm paketlerin lisans/kaynak bilgileri ve açık kaynak lisans sayfası eklendi.
+  - **Uygulama İkonu ve Tema Uyumlu Açılış Ekranı:** Android adaptive icon (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `mipmap-anydpi-v26/ic_launcher.xml`) ve açık/koyu tema uyumlu `launch_background.xml` oluşturuldu.
+  - **Performans & Gizlilik Denetimleri:** `docs/PERFORMANCE.md` ve `docs/PRIVACY.md` yazıldı.
+  - **Testler (`test/backup_and_resilience_test.dart`):** Tam yedekleme + temiz kurulum geri yükleme (`replace` & `merge`), eksik paket manifest önerisi, şema uyumsuzluğu dayanıklılığı, yarım kalmış indirme temizliği, `AppUpdateChecker` ve `AboutScreen`/`SettingsScreen` widget testleri eklendi.

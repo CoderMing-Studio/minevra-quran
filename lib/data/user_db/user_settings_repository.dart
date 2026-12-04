@@ -15,16 +15,18 @@ class UserSettingsRepository {
   static const String _keyReduceMotion = 'ui.reduce_motion';
   static const String _keyOnboardingCompleted = 'onboarding.completed';
   static const String _keyKeepScreenOn = 'reader.keep_screen_on';
+  static const String _keyUpdateCheckEnabled = 'app.update_check_enabled';
 
   AppSettings load() {
     final rows = _db.select(
-      'SELECT key, value FROM settings WHERE key IN (?, ?, ?, ?, ?)',
+      'SELECT key, value FROM settings WHERE key IN (?, ?, ?, ?, ?, ?)',
       <Object?>[
         _keyThemeMode,
         _keyLocale,
         _keyReduceMotion,
         _keyOnboardingCompleted,
         _keyKeepScreenOn,
+        _keyUpdateCheckEnabled,
       ],
     );
 
@@ -38,6 +40,7 @@ class UserSettingsRepository {
     final reduceMotion = map[_keyReduceMotion] == 'true';
     final onboardingCompleted = map[_keyOnboardingCompleted] == 'true';
     final keepScreenOn = map[_keyKeepScreenOn] != 'false';
+    final updateCheckEnabled = map[_keyUpdateCheckEnabled] == 'true';
 
     return AppSettings(
       themeMode: themeMode,
@@ -45,6 +48,7 @@ class UserSettingsRepository {
       reduceMotion: reduceMotion,
       onboardingCompleted: onboardingCompleted,
       keepScreenOn: keepScreenOn,
+      updateCheckEnabled: updateCheckEnabled,
     );
   }
 
@@ -79,6 +83,10 @@ class UserSettingsRepository {
 
   void saveKeepScreenOn(bool value) {
     _upsert(_keyKeepScreenOn, value ? 'true' : 'false');
+  }
+
+  void saveUpdateCheckEnabled(bool value) {
+    _upsert(_keyUpdateCheckEnabled, value ? 'true' : 'false');
   }
 
   void _upsert(String key, String value) {

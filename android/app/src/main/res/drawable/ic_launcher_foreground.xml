@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist open-book emblem in warm terracotta accent (#C2453D) -->
+    <path
+        android:fillColor="#C2453D"
+        android:pathData="M54,36 C45,32 34,32 28,35 L28,70 C35,67 45,67 54,72 C63,67 73,67 80,70 L80,35 C74,32 63,32 54,36 Z M33,39 C38,37 46,37 52,40 L52,66 C46,63 38,63 33,65 Z M75,65 C70,63 62,63 56,66 L56,40 C62,37 70,37 75,39 Z" />
+</vector>

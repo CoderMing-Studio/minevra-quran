@@ -9,6 +9,17 @@ abstract final class AppInfo {
   /// Display name shown in launcher and metadata.
   static const String appName = "Kur'an";
 
+  /// Current semantic version (kept in sync with pubspec.yaml).
+  static const String appVersion = '0.1.0';
+
+  /// Optional manual release-check endpoint (never called automatically).
+  static const String githubLatestReleaseApiUrl =
+      'https://api.github.com/repos/CoderMing-Studio/minevra-quran/releases/latest';
+
+  /// Public releases page fallback URL.
+  static const String githubReleasesPageUrl =
+      'https://github.com/CoderMing-Studio/minevra-quran/releases';
+
   /// Minimum supported Android API level.
   static const int minAndroidSdk = 24;
 

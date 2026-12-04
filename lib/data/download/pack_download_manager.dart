@@ -471,6 +471,44 @@ class PackDownloadManager {
     return null;
   }
 
+  /// Removes leftover `.part` and `.installing.sqlite` temp files that are not
+  /// actively downloading and are older than [maxAge].
+  ({int removedFiles, int freedBytes}) cleanupStalePartialDownloads({
+    Duration maxAge = const Duration(hours: 24),
+    DateTime? now,
+  }) {
+    final tmpDir = Directory(_tmpDir);
+    if (!tmpDir.existsSync()) {
+      return (removedFiles: 0, freedBytes: 0);
+    }
+    final cutoff = (now ?? DateTime.now()).subtract(maxAge);
+    var removedFiles = 0;
+    var freedBytes = 0;
+
+    for (final entity in tmpDir.listSync()) {
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      final isTempArtifact =
+          name.endsWith('.part') || name.endsWith('.installing.sqlite');
+      if (!isTempArtifact) continue;
+
+      final isActive = _cancelTokens.keys.any(
+        (String activeId) => name.startsWith('$activeId-'),
+      );
+      if (isActive) continue;
+
+      final stat = entity.statSync();
+      if (stat.modified.isAfter(cutoff)) continue;
+
+      final size = stat.size;
+      _safeDeleteFile(entity);
+      removedFiles++;
+      freedBytes += size;
+    }
+
+    return (removedFiles: removedFiles, freedBytes: freedBytes);
+  }
+
   void _safeDeleteFile(File file) {
     try {
       if (file.existsSync()) {
