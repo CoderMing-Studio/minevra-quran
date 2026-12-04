@@ -87,7 +87,7 @@ String _createSyntheticHadithPack(Directory dir) {
         ('h-2', 'col-a', '2', '202', NULL, NULL, '[TEST-HADITH-TR-2] Derecesiz sentetik rivayet', 'test hadith tr 2 derecesiz sentetik rivayet');
       ''',
     );
-    db.execute('INSERT INTO hadith_ayahs VALUES ('h-1', 1, 1);');
+    db.execute("INSERT INTO hadith_ayahs VALUES ('h-1', 1, 1);");
     db.execute(
       '''
       INSERT INTO hadiths_fts(rowid, text_norm)
@@ -151,7 +151,7 @@ String _createSyntheticReferencePack(Directory dir) {
         ('ref-2', 'person', 'Sentetik Şahsiyet', 'sentetik sahsiyet', 'Şahsiyet özeti', 'Kronolojik şahsiyet kaydı.', 'kronolojik sahsiyet kaydi');
       ''',
     );
-    db.execute('INSERT INTO entry_ayahs VALUES ('ref-1', 1, 1);');
+    db.execute("INSERT INTO entry_ayahs VALUES ('ref-1', 1, 1);");
     db.execute(
       '''
       INSERT INTO entries_fts(rowid, title_norm, body_norm)

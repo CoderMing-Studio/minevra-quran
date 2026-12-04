@@ -75,7 +75,7 @@ Future<void> showReferenceEntrySheet({
                 ),
               ],
               const SizedBox(height: 12),
-              SimpleMarkdownView(data: entry.bodyMd),
+              SimpleMarkdownView(markdown: entry.bodyMd),
               if (ayahs.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 16),
                 Divider(color: colors.border, height: 1),

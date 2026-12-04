@@ -152,6 +152,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final hasWordsPack = ref.watch(
       readerProvider.select((ReaderState s) => s.hasWordsPack),
     );
+    final hasHadithPack = ref.watch(
+      readerProvider.select((ReaderState s) => s.hasHadithPacks),
+    );
+    final hasReferencePack = ref.watch(
+      readerProvider.select((ReaderState s) => s.hasReferencePacks),
+    );
 
     final directJumps = SearchEngine.resolveDirectJumps(
       rawQuery: _queryController.text,

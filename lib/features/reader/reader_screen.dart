@@ -13,6 +13,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/packs/pack_models.dart';
 import '../../shared/widgets/widgets.dart';
+import '../reference/reference_state.dart';
+import '../reference/widgets/reference_entry_sheet.dart';
 import '../study/study_state.dart';
 import '../study/widgets/highlight_picker_sheet.dart';
 import '../study/widgets/note_editor_sheet.dart';

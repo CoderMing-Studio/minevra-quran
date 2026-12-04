@@ -184,6 +184,8 @@ class TafsirFullReaderScreen extends StatelessWidget {
     this.onReturnToAyah,
     this.onTapFootnote,
     this.onTapCrossRef,
+    this.referenceTerms = const <ReferenceTermTarget>[],
+    this.onTapReferenceTerm,
     this.onAddNote,
   });
 
