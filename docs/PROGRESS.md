@@ -37,12 +37,9 @@
 - **Durum:** Tamamlandı ve CI yeşil doğrulandı (hadis/kaynak veri katmanı, ayet ilişkili hadis kartı, meal/tefsir içi kavram önizlemesi, `/reference` ekranı, FTS5 arama entegrasyonu).
 
 ## ADIM 12 — Yedekleme, güncelleme güvenliği, performans ve cila
-- **Durum:** Kod, dokümantasyon ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
+- **Durum:** Tamamlandı ve CI yeşil doğrulandı (`UserBackupService` JSON/GZip birleştirme/değiştirme, `AppUpdateChecker`, `AboutScreen`, adaptive icon & açılış ekranı, `docs/PERFORMANCE.md`, `docs/PRIVACY.md` ve dayanıklılık testleri).
+
+## ADIM 13 — Yayın ve Termux ile GitHub'a yükleme
+- **Durum:** Tamamlandı (`docs/RELEASE.md` oluşturuldu; Termux üzerinden keystore üretimi, GitHub Secrets kurulumu ve ilk `v1.0.0` etiketinin itilmesi kullanıcı tarafından gerçekleştirilecek).
 - **Tamamlananlar:**
-  - **Yedekle / Geri Yükle (`UserBackupService`, `SettingsScreen`):** Tüm `user.db` kullanıcı tabloları (notlar, etiketler, vurgular, pasaj vurguları, favoriler, yer imleri, koleksiyonlar, ilerleme, ezber, ayarlar) ve kurulu paket manifesti tek JSON/GZip dosyasında dışa aktarılır; `Birleştir (merge)` veya `Değiştir (replace)` modlarıyla geri yüklenir ve cihazda kurulu olmayan paketler için yeniden indirme önerisi sunulur.
-  - **Güncelleme Dayanıklılığı:** `PackDownloadManager.cleanupStalePartialDownloads()` ile yarım kalmış `.part`/`.installing.sqlite` temizliği, `v1 → v3` şema yükseltme ve uyumsuz paket şema sürümü (`UnsupportedPackSchemaException`, dosya silinmeden) testleri eklendi.
-  - **İsteğe Bağlı Güncelleme Denetimi (`AppUpdateChecker`):** Varsayılan olarak kapalı (`updateCheckEnabled = false`); yalnızca kullanıcı açıkça etkinleştirip butona bastığında GitHub Releases `latest` sürümünü kontrol eder ve APK bağlantısını sunar.
-  - **Hakkında → Kaynaklar ve Lisanslar (`AboutScreen`, `/about`):** Uygulama sürümü, gizlilik özeti, kurulu tüm paketlerin lisans/kaynak bilgileri ve açık kaynak lisans sayfası eklendi.
-  - **Uygulama İkonu ve Tema Uyumlu Açılış Ekranı:** Android adaptive icon (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `mipmap-anydpi-v26/ic_launcher.xml`) ve açık/koyu tema uyumlu `launch_background.xml` oluşturuldu.
-  - **Performans & Gizlilik Denetimleri:** `docs/PERFORMANCE.md` ve `docs/PRIVACY.md` yazıldı.
-  - **Testler (`test/backup_and_resilience_test.dart`):** Tam yedekleme + temiz kurulum geri yükleme (`replace` & `merge`), eksik paket manifest önerisi, şema uyumsuzluğu dayanıklılığı, yarım kalmış indirme temizliği, `AppUpdateChecker` ve `AboutScreen`/`SettingsScreen` widget testleri eklendi.
+  - `docs/RELEASE.md`: Termux kurulumu (`git`, `openjdk-17`, `gh`), `gh auth login`, tek seferlik release keystore oluşturma ve yedekleme uyarısı, 4 GitHub Secret (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) kurulumu, `.gitignore` doğrulaması, `CoderMing-Studio/minevra-quran` ve `CoderMing-Studio/minevra-quran-data` yayın akışları (`v*` ve `data-v*` etiketleri), sonraki güncelleme garantisi ve yayın öncesi kontrol listesi adım adım belgelendi.
