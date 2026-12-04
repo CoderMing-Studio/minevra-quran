@@ -42,7 +42,7 @@ class SearchRepository {
       '''
       SELECT id, query, searched_at
       FROM recent_searches
-      ORDER BY searched_at DESC
+      ORDER BY searched_at DESC, id DESC
       LIMIT ?
       ''',
       <Object?>[limit],
