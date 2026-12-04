@@ -1,12 +1,15 @@
 # İlerleme Kaydı
 
 ## ADIM 0 — İskelet, CI/CD ve imza altyapısı
-- **Durum:** Kod ve yapılandırma dosyaları hazır (`applicationId: com.coderming.minevraquran`, paket adı: `minevraquran`); Android Gradle wrapper + `pubspec.lock` üretimi ve ilk CI koşusu bekleniyor.
+- **Durum:** Tamamlandı ve CI yeşil doğrulandı (`applicationId: com.coderming.minevraquran`, paket adı: `minevraquran`).
+
+## ADIM 1 — Tasarım sistemi ve uygulama kabuğu
+- **Durum:** Kod ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
 - **Tamamlananlar:**
-  - 1.7 klasör yapısı ve `lib/core/app_info.dart` sabitleri (`com.coderming.minevraquran`) tanımlandı.
-  - `pubspec.yaml` (`name: minevraquran`) ve sıkı `analysis_options.yaml` yapılandırıldı.
-  - "Merhaba" başlangıç ekranı (`lib/main.dart`) ve widget testi (`test/widget_test.dart`) eklendi.
-  - Android tarafında yalnızca `INTERNET` izni, `user.db` odaklı `data_extraction_rules.xml` + `backup_rules.xml`, R8/shrink ve sessiz debug fallback'i engelleyen `build.gradle.kts` imzalama kontrolü kuruldu.
-  - `.github/workflows/ci.yml` ve `.github/workflows/release.yml` oluşturuldu.
-  - `.gitignore`, `docs/UPDATE_POLICY.md`, `docs/ARCHITECTURE.md` ve `docs/PROGRESS.md` yazıldı.
-- **Doğrulama durumu:** İlk commit sonrası CI ile doğrulanacak.
+  - `AppColors` (`ThemeExtension`) ile 4 tema (Kâğıt, Koyu, AMOLED, Sepya) + Sistem seçeneği ve `AppTypography` (Arapça, meal, tefsir, arayüz, `#etiket` stilleri) eklendi.
+  - `AppMotion` süre/eğri token'ları ve `fadeThroughPage` geçişi oluşturuldu; `MediaQuery.disableAnimations` ve "Hareketi azalt" ayarı bağlandı.
+  - Ortak bileşenler (`AppCard`, `TagPill`, `FilterCountChip`, `PrimaryPillButton`, `FloatingActionPill`, `AppBottomSheet`, `AppSkeleton`, `EmptyStateView`, `ErrorStateView`) yazıldı.
+  - `go_router` (`StatefulShellRoute.indexedStack`) ile 5 sekmeli alt gezinme kabuğu (Bugün · Kur'an · Ara · Kütüphane · Ben) ve yer tutucu ekranlar eklendi.
+  - TR, EN, AR ARB yerelleştirme dosyaları (`l10n.yaml`, tam AR RTL desteği) eklendi.
+  - Riverpod ile geçici bellekte çalışan Ayarlar ekranı (tema, dil, hareketi azalt) eklendi.
+  - Kabuk, tema, RTL ve ortak bileşen widget testleri (`test/widget_test.dart`, `test/shared_widgets_test.dart`) eklendi.
