@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/packs/pack_models.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../tajweed_palette.dart';
 
 /// Detailed word analysis bottom sheet.
 /// Strictly hides any field not provided by the installed `words` pack.

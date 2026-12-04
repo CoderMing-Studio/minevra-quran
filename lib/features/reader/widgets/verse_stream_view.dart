@@ -52,7 +52,6 @@ class VerseStreamView extends StatefulWidget {
   final CrossRefTapCallback onTapCrossRef;
   final OpenFullTafsirCallback onOpenFullTafsir;
   final ValueChanged<WordRecord>? onTapWord;
-  final ValueChanged<WordRecord>? onTapWord;
 
   @override
   State<VerseStreamView> createState() => _VerseStreamViewState();
@@ -328,6 +327,7 @@ class _AyahStreamCard extends StatelessWidget {
   final AyahFootnoteCallback onTapFootnote;
   final CrossRefTapCallback onTapCrossRef;
   final OpenFullTafsirCallback onOpenFullTafsir;
+  final ValueChanged<WordRecord>? onTapWord;
 
   @override
   Widget build(BuildContext context) {
