@@ -25,6 +25,26 @@ enum PackType {
   }
 }
 
+/// Script variants that a `quran` pack may optionally expose in `ayahs`.
+enum ArabicScriptOption {
+  uthmani('uthmani', 'text_uthmani'),
+  simple('simple', 'text_simple'),
+  madani('madani', 'text_madani'),
+  indopak('indopak', 'text_indopak');
+
+  const ArabicScriptOption(this.wireValue, this.columnName);
+
+  final String wireValue;
+  final String columnName;
+
+  static ArabicScriptOption fromWire(String? raw) {
+    for (final value in ArabicScriptOption.values) {
+      if (value.wireValue == raw) return value;
+    }
+    return ArabicScriptOption.uthmani;
+  }
+}
+
 /// Thrown when an installed pack requires a newer app version.
 /// Per Section 1.4-A, the pack file is NEVER deleted.
 class UnsupportedPackSchemaException implements Exception {
@@ -100,6 +120,7 @@ class PackMeta {
     required this.source,
     this.author,
     this.textSha256,
+    this.bismillahText,
   });
 
   final String packId;
@@ -112,6 +133,7 @@ class PackMeta {
   final String license;
   final String source;
   final String? textSha256;
+  final String? bismillahText;
 }
 
 /// Sura metadata read dynamically from a `quran` pack (never hardcoded).
@@ -138,6 +160,12 @@ class SuraInfo {
   final String revelationPlace;
   final int revelationOrder;
   final bool bismillahPre;
+
+  String localizedName(String languageCode) {
+    if (languageCode == 'ar') return nameAr;
+    if (languageCode == 'en') return nameEn;
+    return nameTr;
+  }
 }
 
 @immutable
@@ -152,6 +180,8 @@ class AyahRecord {
     required this.juz,
     required this.hizbQuarter,
     this.sajda,
+    this.textMadani,
+    this.textIndopak,
   });
 
   final int sura;
@@ -163,6 +193,94 @@ class AyahRecord {
   final int juz;
   final int hizbQuarter;
   final String? sajda;
+  final String? textMadani;
+  final String? textIndopak;
+
+  /// Returns raw script text for [script] if available in the pack, falling back
+  /// to [textUthmani]. Never mutates underlying stored text.
+  String rawTextForScript(ArabicScriptOption script) {
+    return switch (script) {
+      ArabicScriptOption.uthmani => textUthmani,
+      ArabicScriptOption.simple =>
+        textSimple.isNotEmpty ? textSimple : textUthmani,
+      ArabicScriptOption.madani =>
+        (textMadani != null && textMadani!.isNotEmpty)
+            ? textMadani!
+            : textUthmani,
+      ArabicScriptOption.indopak =>
+        (textIndopak != null && textIndopak!.isNotEmpty)
+            ? textIndopak!
+            : textUthmani,
+    };
+  }
+}
+
+@immutable
+class PageSummary {
+  const PageSummary({
+    required this.page,
+    required this.firstSura,
+    required this.firstAyah,
+    required this.juz,
+  });
+
+  final int page;
+  final int firstSura;
+  final int firstAyah;
+  final int juz;
+}
+
+@immutable
+class JuzStart {
+  const JuzStart({
+    required this.juz,
+    required this.sura,
+    required this.ayah,
+    required this.page,
+  });
+
+  final int juz;
+  final int sura;
+  final int ayah;
+  final int page;
+}
+
+@immutable
+class HizbStart {
+  const HizbStart({
+    required this.hizbQuarter,
+    required this.sura,
+    required this.ayah,
+    required this.page,
+    required this.juz,
+  });
+
+  final int hizbQuarter;
+  final int sura;
+  final int ayah;
+  final int page;
+  final int juz;
+
+  /// 1-based hizb number derived from quarter index.
+  int get hizbNumber => ((hizbQuarter - 1) ~/ 4) + 1;
+
+  /// 0..3 quarter offset within the hizb.
+  int get quarterIndex => (hizbQuarter - 1) % 4;
+}
+
+@immutable
+class DailyPickRecord {
+  const DailyPickRecord({
+    required this.sura,
+    required this.ayah,
+    this.dayOfYear,
+    this.note,
+  });
+
+  final int sura;
+  final int ayah;
+  final int? dayOfYear;
+  final String? note;
 }
 
 @immutable

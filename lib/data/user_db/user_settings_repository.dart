@@ -14,15 +14,17 @@ class UserSettingsRepository {
   static const String _keyLocale = 'ui.locale';
   static const String _keyReduceMotion = 'ui.reduce_motion';
   static const String _keyOnboardingCompleted = 'onboarding.completed';
+  static const String _keyKeepScreenOn = 'reader.keep_screen_on';
 
   AppSettings load() {
     final rows = _db.select(
-      'SELECT key, value FROM settings WHERE key IN (?, ?, ?, ?)',
+      'SELECT key, value FROM settings WHERE key IN (?, ?, ?, ?, ?)',
       <Object?>[
         _keyThemeMode,
         _keyLocale,
         _keyReduceMotion,
         _keyOnboardingCompleted,
+        _keyKeepScreenOn,
       ],
     );
 
@@ -35,12 +37,14 @@ class UserSettingsRepository {
     final locale = _parseLocale(map[_keyLocale]);
     final reduceMotion = map[_keyReduceMotion] == 'true';
     final onboardingCompleted = map[_keyOnboardingCompleted] == 'true';
+    final keepScreenOn = map[_keyKeepScreenOn] != 'false';
 
     return AppSettings(
       themeMode: themeMode,
       locale: locale,
       reduceMotion: reduceMotion,
       onboardingCompleted: onboardingCompleted,
+      keepScreenOn: keepScreenOn,
     );
   }
 
@@ -71,6 +75,10 @@ class UserSettingsRepository {
 
   void saveOnboardingCompleted(bool value) {
     _upsert(_keyOnboardingCompleted, value ? 'true' : 'false');
+  }
+
+  void saveKeepScreenOn(bool value) {
+    _upsert(_keyKeepScreenOn, value ? 'true' : 'false');
   }
 
   void _upsert(String key, String value) {

@@ -12,6 +12,8 @@ class PackReader {
   final String packId;
   final Database _db;
   bool _disposed = false;
+  Set<String>? _ayahColumnsCache;
+  Set<String>? _tablesCache;
 
   /// Opens a pack SQLite file strictly in read-only mode.
   static PackReader openReadOnly({
@@ -53,18 +55,81 @@ class PackReader {
       license: map['license'] ?? '',
       source: map['source'] ?? '',
       textSha256: map['text_sha256'],
+      bismillahText: map['bismillah'],
     );
+  }
+
+  Set<String> _tableNames() {
+    final cached = _tablesCache;
+    if (cached != null) return cached;
+    final rows = _db.select(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    );
+    final set = rows.map((Row r) => r['name'] as String).toSet();
+    _tablesCache = set;
+    return set;
+  }
+
+  Set<String> _ayahColumns() {
+    final cached = _ayahColumnsCache;
+    if (cached != null) return cached;
+    if (!_tableNames().contains('ayahs')) {
+      _ayahColumnsCache = <String>{};
+      return _ayahColumnsCache!;
+    }
+    final rows = _db.select('PRAGMA table_info(ayahs)');
+    final set = rows.map((Row r) => r['name'] as String).toSet();
+    _ayahColumnsCache = set;
+    return set;
+  }
+
+  String _ayahSelectColumns({String alias = ''}) {
+    final prefix = alias.isEmpty ? '' : '$alias.';
+    final cols = _ayahColumns();
+    final parts = <String>[
+      '${prefix}sura',
+      '${prefix}ayah',
+      '${prefix}text_uthmani',
+      '${prefix}text_simple',
+      '${prefix}text_norm',
+      '${prefix}page',
+      '${prefix}juz',
+      '${prefix}hizb_quarter',
+      '${prefix}sajda',
+      if (cols.contains('text_madani')) '${prefix}text_madani',
+      if (cols.contains('text_indopak')) '${prefix}text_indopak',
+    ];
+    return parts.join(', ');
   }
 
   // --- Quran pack queries ---
 
-  List<SuraInfo> getSuras() {
+  /// Returns script variants actually provided by this `quran` pack.
+  List<ArabicScriptOption> getAvailableScripts() {
+    final cols = _ayahColumns();
+    final available = <ArabicScriptOption>[ArabicScriptOption.uthmani];
+    if (cols.contains('text_simple')) {
+      available.add(ArabicScriptOption.simple);
+    }
+    if (cols.contains('text_madani')) {
+      available.add(ArabicScriptOption.madani);
+    }
+    if (cols.contains('text_indopak')) {
+      available.add(ArabicScriptOption.indopak);
+    }
+    return available;
+  }
+
+  List<SuraInfo> getSuras({bool byRevelationOrder = false}) {
+    final orderBy = byRevelationOrder
+        ? 'revelation_order ASC, sura ASC'
+        : 'sura ASC';
     final rows = _db.select(
       '''
       SELECT sura, name_ar, name_tr, name_en, name_translit,
              ayah_count, revelation_place, revelation_order, bismillah_pre
       FROM suras
-      ORDER BY sura ASC
+      ORDER BY $orderBy
       ''',
     );
     return rows.map(_mapSura).toList(growable: false);
@@ -85,11 +150,26 @@ class PackReader {
     return _mapSura(rows.first);
   }
 
-  List<AyahRecord> getAyahsBySura(int sura) {
+  AyahRecord? getAyah(int sura, int ayah) {
+    final selectCols = _ayahSelectColumns();
     final rows = _db.select(
       '''
-      SELECT sura, ayah, text_uthmani, text_simple, text_norm,
-             page, juz, hizb_quarter, sajda
+      SELECT $selectCols
+      FROM ayahs
+      WHERE sura = ? AND ayah = ?
+      LIMIT 1
+      ''',
+      <Object?>[sura, ayah],
+    );
+    if (rows.isEmpty) return null;
+    return _mapAyah(rows.first);
+  }
+
+  List<AyahRecord> getAyahsBySura(int sura) {
+    final selectCols = _ayahSelectColumns();
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
       FROM ayahs
       WHERE sura = ?
       ORDER BY ayah ASC
@@ -100,10 +180,10 @@ class PackReader {
   }
 
   List<AyahRecord> getAyahsByPage(int page) {
+    final selectCols = _ayahSelectColumns();
     final rows = _db.select(
       '''
-      SELECT sura, ayah, text_uthmani, text_simple, text_norm,
-             page, juz, hizb_quarter, sajda
+      SELECT $selectCols
       FROM ayahs
       WHERE page = ?
       ORDER BY sura ASC, ayah ASC
@@ -114,10 +194,10 @@ class PackReader {
   }
 
   List<AyahRecord> getAyahsByJuz(int juz) {
+    final selectCols = _ayahSelectColumns();
     final rows = _db.select(
       '''
-      SELECT sura, ayah, text_uthmani, text_simple, text_norm,
-             page, juz, hizb_quarter, sajda
+      SELECT $selectCols
       FROM ayahs
       WHERE juz = ?
       ORDER BY sura ASC, ayah ASC
@@ -127,11 +207,153 @@ class PackReader {
     return rows.map(_mapAyah).toList(growable: false);
   }
 
-  List<AyahRecord> searchAyahs(String normalizedQuery, {int limit = 50}) {
+  List<int> getAvailablePages() {
+    final rows = _db.select(
+      'SELECT DISTINCT page FROM ayahs ORDER BY page ASC',
+    );
+    return rows.map((Row r) => r['page'] as int).toList(growable: false);
+  }
+
+  List<PageSummary> getPageSummaries() {
     final rows = _db.select(
       '''
-      SELECT a.sura, a.ayah, a.text_uthmani, a.text_simple, a.text_norm,
-             a.page, a.juz, a.hizb_quarter, a.sajda
+      SELECT page, sura, ayah, juz
+      FROM ayahs
+      ORDER BY page ASC, sura ASC, ayah ASC
+      ''',
+    );
+    final result = <PageSummary>[];
+    int? lastPage;
+    for (final row in rows) {
+      final page = row['page'] as int;
+      if (page == lastPage) continue;
+      lastPage = page;
+      result.add(
+        PageSummary(
+          page: page,
+          firstSura: row['sura'] as int,
+          firstAyah: row['ayah'] as int,
+          juz: row['juz'] as int,
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<JuzStart> getJuzStarts() {
+    final rows = _db.select(
+      '''
+      SELECT juz, sura, ayah, page
+      FROM ayahs
+      ORDER BY juz ASC, sura ASC, ayah ASC
+      ''',
+    );
+    final result = <JuzStart>[];
+    int? lastJuz;
+    for (final row in rows) {
+      final juz = row['juz'] as int;
+      if (juz == lastJuz) continue;
+      lastJuz = juz;
+      result.add(
+        JuzStart(
+          juz: juz,
+          sura: row['sura'] as int,
+          ayah: row['ayah'] as int,
+          page: row['page'] as int,
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<HizbStart> getHizbStarts() {
+    final rows = _db.select(
+      '''
+      SELECT hizb_quarter, sura, ayah, page, juz
+      FROM ayahs
+      ORDER BY hizb_quarter ASC, sura ASC, ayah ASC
+      ''',
+    );
+    final result = <HizbStart>[];
+    int? lastQuarter;
+    for (final row in rows) {
+      final quarter = row['hizb_quarter'] as int;
+      if (quarter == lastQuarter) continue;
+      lastQuarter = quarter;
+      result.add(
+        HizbStart(
+          hizbQuarter: quarter,
+          sura: row['sura'] as int,
+          ayah: row['ayah'] as int,
+          page: row['page'] as int,
+          juz: row['juz'] as int,
+        ),
+      );
+    }
+    return result;
+  }
+
+  int getTotalAyahCount() {
+    final rows = _db.select('SELECT COUNT(*) AS cnt FROM ayahs');
+    if (rows.isEmpty) return 0;
+    return rows.first['cnt'] as int;
+  }
+
+  AyahRecord? getAyahAtOffset(int offset) {
+    if (offset < 0) return null;
+    final selectCols = _ayahSelectColumns();
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
+      FROM ayahs
+      ORDER BY sura ASC, ayah ASC
+      LIMIT 1 OFFSET ?
+      ''',
+      <Object?>[offset],
+    );
+    if (rows.isEmpty) return null;
+    return _mapAyah(rows.first);
+  }
+
+  /// Reads optional `daily_picks` table if provided by the pack.
+  List<DailyPickRecord> getDailyPicks() {
+    if (!_tableNames().contains('daily_picks')) {
+      return const <DailyPickRecord>[];
+    }
+    final colRows = _db.select('PRAGMA table_info(daily_picks)');
+    final cols = colRows.map((Row r) => r['name'] as String).toSet();
+    if (!cols.contains('sura') || !cols.contains('ayah')) {
+      return const <DailyPickRecord>[];
+    }
+    final hasDay = cols.contains('day_of_year');
+    final hasNote = cols.contains('note');
+    final selectParts = <String>[
+      'sura',
+      'ayah',
+      if (hasDay) 'day_of_year',
+      if (hasNote) 'note',
+    ];
+    final rows = _db.select(
+      'SELECT ${selectParts.join(', ')} FROM daily_picks '
+      'ORDER BY ${hasDay ? 'day_of_year ASC, ' : ''}sura ASC, ayah ASC',
+    );
+    return rows
+        .map(
+          (Row r) => DailyPickRecord(
+            sura: r['sura'] as int,
+            ayah: r['ayah'] as int,
+            dayOfYear: hasDay ? r['day_of_year'] as int? : null,
+            note: hasNote ? r['note'] as String? : null,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<AyahRecord> searchAyahs(String normalizedQuery, {int limit = 50}) {
+    final selectCols = _ayahSelectColumns(alias: 'a');
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
       FROM ayahs_fts f
       JOIN ayahs a ON a.rowid = f.rowid
       WHERE ayahs_fts MATCH ?
@@ -155,6 +377,20 @@ class PackReader {
       <Object?>[sura],
     );
     return rows.map(_mapTranslation).toList(growable: false);
+  }
+
+  TranslationVerse? getTranslationVerse(int sura, int ayah) {
+    final rows = _db.select(
+      '''
+      SELECT sura, ayah, text, text_norm
+      FROM verses
+      WHERE sura = ? AND ayah = ?
+      LIMIT 1
+      ''',
+      <Object?>[sura, ayah],
+    );
+    if (rows.isEmpty) return null;
+    return _mapTranslation(rows.first);
   }
 
   List<FootnoteRecord> getFootnotesByAyah(int sura, int ayah) {
@@ -260,6 +496,7 @@ class PackReader {
   }
 
   AyahRecord _mapAyah(Row r) {
+    final cols = _ayahColumns();
     return AyahRecord(
       sura: r['sura'] as int,
       ayah: r['ayah'] as int,
@@ -270,6 +507,9 @@ class PackReader {
       juz: r['juz'] as int,
       hizbQuarter: r['hizb_quarter'] as int,
       sajda: r['sajda'] as String?,
+      textMadani: cols.contains('text_madani') ? r['text_madani'] as String? : null,
+      textIndopak:
+          cols.contains('text_indopak') ? r['text_indopak'] as String? : null,
     );
   }
 

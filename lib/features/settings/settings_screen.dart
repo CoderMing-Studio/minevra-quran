@@ -97,19 +97,42 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           AppCard(
-            child: SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              activeColor: colors.accent,
-              title: Text(
-                l10n.settingsReduceMotion,
-                style: typography.uiBody.copyWith(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                l10n.settingsReduceMotionSubtitle,
-                style: typography.uiLabel,
-              ),
-              value: settings.reduceMotion,
-              onChanged: notifier.setReduceMotion,
+            child: Column(
+              children: <Widget>[
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: colors.accent,
+                  title: Text(
+                    l10n.settingsReduceMotion,
+                    style: typography.uiBody.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    l10n.settingsReduceMotionSubtitle,
+                    style: typography.uiLabel,
+                  ),
+                  value: settings.reduceMotion,
+                  onChanged: notifier.setReduceMotion,
+                ),
+                const Divider(height: 16),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: colors.accent,
+                  title: Text(
+                    l10n.settingsKeepScreenOn,
+                    style: typography.uiBody.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    l10n.settingsKeepScreenOnSubtitle,
+                    style: typography.uiLabel,
+                  ),
+                  value: settings.keepScreenOn,
+                  onChanged: notifier.setKeepScreenOn,
+                ),
+              ],
             ),
           ),
         ],

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/reader/reader_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
 /// 5-tab persistent bottom navigation shell (Bugün · Kur'an · Ara · Kütüphane · Ben).
-class AppShell extends StatelessWidget {
+/// Hides the bottom bar while Focus (Zen) mode is active on the Quran tab.
+class AppShell extends ConsumerWidget {
   const AppShell({
     super.key,
     required this.navigationShell,
@@ -15,8 +18,14 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  void _onTap(int index) {
+  void _onTap(WidgetRef ref, int index) {
     HapticFeedback.selectionClick();
+    if (index != 1 && ref.read(readerProvider).isZenMode) {
+      ref.read(readerProvider.notifier).toggleZenMode(false);
+    }
+    ref.read(readerProvider.notifier).syncKeepScreenOn(
+          isReaderVisible: index == 1,
+        );
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
@@ -24,10 +33,14 @@ class AppShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final typography = context.typography;
+    final isZenMode = ref.watch(
+      readerProvider.select((ReaderState s) => s.isZenMode),
+    );
+    final hideBottomBar = isZenMode && navigationShell.currentIndex == 1;
 
     final items = <_NavTabItem>[
       _NavTabItem(
@@ -59,33 +72,35 @@ class AppShell extends StatelessWidget {
 
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          border: Border(top: BorderSide(color: colors.border, width: 1)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 62,
-            child: Row(
-              children: <Widget>[
-                for (int i = 0; i < items.length; i++)
-                  Expanded(
-                    child: _NavButton(
-                      item: items[i],
-                      selected: navigationShell.currentIndex == i,
-                      accentColor: colors.accent,
-                      mutedColor: colors.textMuted,
-                      labelStyle: typography.uiLabel,
-                      onTap: () => _onTap(i),
-                    ),
+      bottomNavigationBar: hideBottomBar
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: colors.border, width: 1)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SizedBox(
+                  height: 62,
+                  child: Row(
+                    children: <Widget>[
+                      for (int i = 0; i < items.length; i++)
+                        Expanded(
+                          child: _NavButton(
+                            item: items[i],
+                            selected: navigationShell.currentIndex == i,
+                            accentColor: colors.accent,
+                            mutedColor: colors.textMuted,
+                            labelStyle: typography.uiLabel,
+                            onTap: () => _onTap(ref, i),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
