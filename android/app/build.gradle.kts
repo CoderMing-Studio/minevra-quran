@@ -31,7 +31,7 @@ gradle.taskGraph.whenReady {
 android {
     // Must match lib/core/app_info.dart and MUST NOT change after the first signed release.
     namespace = "com.coderming.minevraquran"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

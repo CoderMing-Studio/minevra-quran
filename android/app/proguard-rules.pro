@@ -5,3 +5,8 @@
 -keep class io.flutter.view.** { *; }
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
+# Preserve sqlite3 / sqlite3_flutter_libs / JNI & JNA classes under R8 minification
+-keep class io.sqlite3.** { *; }
+-keep class com.sun.jna.** { *; }
+-dontwarn com.sun.jna.**
+-dontwarn org.sqlite.**
