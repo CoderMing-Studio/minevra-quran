@@ -115,7 +115,7 @@ void main() {
 
   test('throws UnsupportedPackSchemaException without deleting the pack file', () {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final packPath = 'test/fixtures/packs/test_quran.sqlite';
+    const packPath = 'test/fixtures/packs/test_quran.sqlite';
 
     registry.registerPack(
       InstalledPack(
