@@ -485,11 +485,14 @@ void main() {
       // Verify TodayScreen renders deterministic daily ayah + greeting.
       await tester.pumpWidget(
         ProviderScope(
+          key: const ValueKey<String>('today_scope'),
           overrides: <Override>[
             userDatabaseProvider.overrideWithValue(userDb),
             userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
             keepScreenOnServiceProvider.overrideWithValue(keepOn),
             ayahShareServiceProvider.overrideWithValue(shareService),
+            ayahNoteActionHandlerProvider.overrideWithValue(noteHandler),
+            ayahTagActionHandlerProvider.overrideWithValue(tagHandler),
             todayClockProvider.overrideWithValue(
               () => DateTime.utc(2026, 12, 4, 9, 0),
             ),
