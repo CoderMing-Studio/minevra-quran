@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/user_db/study_repository.dart';
 import '../../shared/widgets/widgets.dart';
+import '../memorize/memorize_state.dart';
 import '../reader/reader_state.dart';
 import 'highlight_palette.dart';
 import 'study_state.dart';
@@ -129,6 +130,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final typography = context.typography;
     final state = ref.watch(studyProvider);
     final stats = state.stats;
+    final memSummary = ref.watch(memorizeProvider).summary;
 
     final totalHighlights =
         state.ayahHighlights.length + state.passageHighlights.length;
@@ -155,6 +157,49 @@ class _MeScreenState extends ConsumerState<MeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: <Widget>[
           _StatsSummaryCard(stats: stats),
+          const SizedBox(height: 12),
+          AppCard(
+            onTap: () => context.push('/memorize'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceAlt,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Icon(
+                    Icons.psychology_alt_outlined,
+                    color: colors.accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        l10n.memorizeTitle,
+                        style: typography.uiBody.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${l10n.memorizeDueWaiting}: ${memSummary.dueCount} · '
+                        '${l10n.memorizeTabMemorized}: ${memSummary.memorizedTotal}',
+                        style: typography.uiLabel,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: colors.textMuted),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

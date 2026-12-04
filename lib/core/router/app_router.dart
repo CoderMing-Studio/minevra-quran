@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/library/library_screen.dart';
+import '../../features/memorize/memorize_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/reader/reader_screen.dart';
 import '../../features/search/search_screen.dart';
@@ -88,6 +89,23 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/memorize',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (BuildContext context, GoRouterState state) {
+          final reduceMotion = ref.read(appSettingsProvider).reduceMotion;
+          final sura = int.tryParse(state.uri.queryParameters['sura'] ?? '');
+          final ayah = int.tryParse(state.uri.queryParameters['ayah'] ?? '');
+          return AppMotion.fadeThroughPage<void>(
+            key: state.pageKey,
+            reduceMotion: reduceMotion,
+            child: MemorizeScreen(
+              initialSura: sura,
+              initialAyah: ayah,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/settings',

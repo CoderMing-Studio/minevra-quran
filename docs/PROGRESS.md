@@ -28,14 +28,13 @@
 - **Durum:** Tamamlandı ve CI yeşil doğrulandı (32/32 test yeşil).
 
 ## ADIM 9 — Kişisel çalışma alanı
+- **Durum:** Tamamlandı ve CI yeşil doğrulandı (`002_study_workspace.sql`, Markdown notlar, çoklu `#etiket`, koleksiyonlar, ayet/pasaj vurguları, alıntı görsel kart paylaşımı, JSON/Markdown dışa aktarma, seri ve 7 günlük istatistik grafiği).
+
+## ADIM 10 — Ezber ve tekrar (sessiz)
 - **Durum:** Kod ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
 - **Tamamlananlar:**
-  - **Artımlı Migration (`002_study_workspace.sql`):** Mevcut `v1` verilerini koruyarak `notes` tablosuna tefsir bağlantısı (`source_pack_id`, `tafsir_block_id`), aralık bazlı `passage_highlights` ve `favorites` tabloları eklendi (`PRAGMA user_version = 2`).
-  - **Markdown Notlar (`NoteEditorSheet`, `SimpleMarkdownView`):** Ayet veya tefsir bölümüne bağlı Markdown notları, canlı Düzenle/Önizle geçişiyle `user.db`'ye kaydedilir.
-  - **Esnek Etiketler ve Koleksiyonlar (`AyahTagPickerSheet`, `StudyRepository`):** Klasör zorunluluğu olmadan çoklu `#etiket`, etikete göre filtreleme ve isteğe bağlı ayet koleksiyonları eklendi.
-  - **Metin Vurgulama (`HighlightPickerSheet`, `HighlightPalette`):** Tema uyumlu renklerle hem ayet hem de meal/tefsir pasaj vurguları eklendi.
-  - **İsimlendirilebilir Yer İmleri ve Favoriler:** Çoklu adlandırılmış yer imi ve favori yönetimi eklendi.
-  - **Alıntı ve Görsel Kart Paylaşımı (`QuoteCardSheet`):** Temiz metin kopyalama/paylaşım ve seçilebilir temalı `RepaintBoundary` → PNG görsel kart paylaşımı eklendi.
-  - **Dışa Aktarma:** Tüm notlar, vurgular, etiketli ayetler, yer imleri, favoriler ve koleksiyonlar yeniden okunabilir JSON veya Markdown olarak dışa aktarılır.
-  - **İstatistikler, Seri (Streak) ve Grafik (`MeScreen`, `ReadingStatsBarChart`):** Günlük/7 günlük/30 günlük okunan ayet, sayfa/cüz özeti, seri (streak) ve özel çizim (`CustomPainter`) 7 günlük çubuk grafik eklendi.
-  - **Testler (`test/study_workspace_test.dart`, `test/user_db_migration_test.dart`):** Kapanıp açılmada not/etiket/vurgu kalıcılığı, JSON/Markdown dışa aktarma doğruluğu, seri/istatistik hesabı ve `MeScreen` widget testleri eklendi.
+  - **Artımlı Migration (`003_memorization.sql`):** Mevcut `v1`/`v2` kullanıcı verilerini koruyarak `memorization` tablosuna Leitner kutu (`box`), hedef/tamamlanan tekrar (`target_repetitions`, `completed_repetitions`) sütunları ve günlük takip için `memorization_daily` tablosu eklendi (`PRAGMA user_version = 3`).
+  - **Leitner Aralıklı Tekrar Motoru (`MemorizationRepository`, `LeitnerScheduler`):** 5 kutulu (1, 3, 7, 14, 30 gün) deterministik tekrar zamanlaması, `Tekrar / Zor / İyi / Kolay` değerlendirmeleri, ayet aralığı ekleme, sessiz tekrar sayacı, ezberlendi işaretleme ve günlük ezber hedefi (`settings` tablosu) eklendi.
+  - **Sessiz Ayet ve Kelime Kelime Ezber (`MemorizationMasker`, `MemorizeState`, `MemorizeScreen`):** Arapça metni değiştirmeden `Görünür / Kısmi / İlk Kelime / Gizli` maskeleme, dokununca ipucu açma, meal ipucu, yüklü `words` paketi varsa `Arapça ↔ Anlam` kelime kelime ezber modu, Ezberlenecekler kuyruğu ve Ezberlenenler kutu özeti eklendi.
+  - **Uygulama Entegrasyonu:** `/memorize` rotası (`app_router.dart`), Bugün ekranında günlük ezber hedefi/ilerleme kartı (`TodayScreen`), Ben ekranında hızlı erişim kartı (`MeScreen`) ve TR/EN/AR 48 yeni ARB anahtarı (toplam 294 anahtar) eklendi.
+  - **Testler (`test/memorization_test.dart`, `test/user_db_migration_test.dart`):** Leitner zamanlama kuralları, metin maskeleme, kapanıp açılmada DB kalıcılığı, ayet + kelime kelime widget akışı, Bugün kartı ve `v1 → v3` migration + bozuk `v4` geri alma testleri eklendi.

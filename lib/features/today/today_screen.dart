@@ -11,9 +11,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/packs/pack_reader.dart';
+import '../../data/user_db/memorization_repository.dart';
 import '../../data/user_db/reading_repository.dart';
 import '../../shared/widgets/widgets.dart';
 import '../library/library_state.dart';
+import '../memorize/memorize_state.dart';
 import '../reader/arabic_display_formatter.dart';
 import '../reader/ayah_action_handlers.dart';
 import '../reader/reader_state.dart';
@@ -44,6 +46,7 @@ class TodayScreen extends ConsumerWidget {
     final readerState = ref.watch(readerProvider);
     final registry = ref.watch(packRegistryProvider);
     final readingRepo = ref.watch(readingRepositoryProvider);
+    final memorizeState = ref.watch(memorizeProvider);
 
     DailyAyahPick? dailyPick;
     if (readerState.hasQuranPack &&
@@ -168,6 +171,11 @@ class TodayScreen extends ConsumerWidget {
                   ),
                 );
               },
+            ),
+            const SizedBox(height: 14),
+            _MemorizeProgressCard(
+              summary: memorizeState.summary,
+              onOpenMemorize: () => context.push('/memorize'),
             ),
           ],
           if (recentNotes.isNotEmpty) ...<Widget>[
@@ -472,6 +480,73 @@ class _HatimTrackCard extends StatelessWidget {
               const Spacer(),
               Text(
                 l10n.todayManageTracks,
+                style: typography.uiLabel.copyWith(
+                  color: colors.accent,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MemorizeProgressCard extends StatelessWidget {
+  const _MemorizeProgressCard({
+    required this.summary,
+    required this.onOpenMemorize,
+  });
+
+  final MemorizationSummary summary;
+  final VoidCallback onOpenMemorize;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return AppCard(
+      onTap: onOpenMemorize,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                l10n.memorizeTodayCardTitle,
+                style: typography.titleSerif.copyWith(fontSize: 17),
+              ),
+              const Spacer(),
+              Text(
+                '${summary.reviewedToday}/${summary.dailyTargetAyahs}',
+                style: typography.tagMono.copyWith(color: colors.accent),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppTheme.pillRadius),
+            child: LinearProgressIndicator(
+              value: summary.dailyProgress,
+              minHeight: 7,
+              backgroundColor: colors.surfaceAlt,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Text(
+                '${l10n.memorizeDueWaiting}: ${summary.dueCount} · '
+                '${l10n.memorizeTabMemorized}: ${summary.memorizedTotal}',
+                style: typography.uiLabel,
+              ),
+              const Spacer(),
+              Text(
+                l10n.memorizeTodayStart,
                 style: typography.uiLabel.copyWith(
                   color: colors.accent,
                   fontWeight: FontWeight.w600,
