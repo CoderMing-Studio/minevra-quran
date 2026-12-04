@@ -94,11 +94,12 @@ void main() {
           // First attempt: send partial chunk then simulate network drop.
           final half = gzBytes.length ~/ 2;
           req.response.statusCode = HttpStatus.ok;
-          req.response.headers.set(HttpHeaders.contentLengthHeader, gzBytes.length);
+          req.response.bufferOutput = false;
+          req.response.contentLength = gzBytes.length;
           req.response.add(gzBytes.sublist(0, half));
           await req.response.flush();
           final socket = await req.response.detachSocket(writeHeaders: false);
-          socket.destroy();
+          await socket.close();
           return;
         }
 
@@ -107,7 +108,7 @@ void main() {
         final start = int.parse(range.replaceFirst('bytes=', '').replaceFirst('-', ''));
         final slice = gzBytes.sublist(start);
         req.response.statusCode = HttpStatus.partialContent;
-        req.response.headers.set(HttpHeaders.contentLengthHeader, slice.length);
+        req.response.contentLength = slice.length;
         req.response.headers.set(
           HttpHeaders.contentRangeHeader,
           'bytes $start-${gzBytes.length - 1}/${gzBytes.length}',

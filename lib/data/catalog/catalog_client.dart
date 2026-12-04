@@ -93,11 +93,11 @@ class CatalogClient {
 
     for (final url in urls) {
       try {
-        final response = await _dio.get<Object?>(
+        final response = await _dio.get<String>(
           url,
           options: Options(responseType: ResponseType.plain),
         );
-        final body = response.data?.toString() ?? '';
+        final body = response.data ?? '';
         final decoded = jsonDecode(body) as Map<String, Object?>;
         final packs = _parsePacksList(decoded['packs'], catalogSourceUrl: url);
 
