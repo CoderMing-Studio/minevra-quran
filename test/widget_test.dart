@@ -9,7 +9,7 @@ void main() {
   testWidgets('renders 5-tab shell and switches theme & Arabic RTL', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: KuranApp()));
+    await tester.pumpWidget(const ProviderScope(child: QuranApp()));
     await tester.pumpAndSettle();
 
     expect(find.text('Bugün'), findsWidgets);

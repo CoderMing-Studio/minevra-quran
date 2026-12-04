@@ -1,6 +1,6 @@
 # Paket Formatı Şartnamesi (`PACK_SPEC.md`)
 
-Bu belge, `kuran-data` deposunda üretilip GitHub Releases üzerinden dağıtılan ve uygulama tarafından salt-okunur (`OpenMode.readOnly`) açılan SQLite içerik paketlerinin kesin şemasını tanımlar. Başka bir geliştirici veya AI bu belgeyi okuyarak doğrudan geçerli paket üretebilir.
+Bu belge, `minevra-quran-data` deposunda üretilip GitHub Releases üzerinden dağıtılan ve uygulama tarafından salt-okunur (`OpenMode.readOnly`) açılan SQLite içerik paketlerinin kesin şemasını tanımlar. Başka bir geliştirici veya AI bu belgeyi okuyarak doğrudan geçerli paket üretebilir.
 
 ## 1. Dağıtım, Dosya Adı ve Bütünlük
 

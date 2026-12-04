@@ -1,0 +1,52 @@
+{
+  "catalog_version": 1,
+  "updated_at": "2026-12-04T13:15:06Z",
+  "packs": [
+    {
+      "id": "test-quran-ar",
+      "type": "quran",
+      "lang": "ar",
+      "title": "Test Quran Pack (Synthetic)",
+      "author": "Synthetic Test Fixture",
+      "version": "1.0.0",
+      "schema_version": 1,
+      "size_bytes": 49152,
+      "compressed_size": 1879,
+      "sha256": "61577044e7753b78e66c873534b86e79c50a9f63cdfe2a7e8fb67860f6ac9ab4",
+      "license": "CC0-1.0",
+      "source": "synthetic-test-fixture",
+      "url": "https://github.com/CoderMing-Studio/minevra-quran-data/releases/download/data-v0.1.0/test-quran-ar-1.0.0.sqlite.gz",
+      "text_sha256": "906a26d644a80a189fe673aeec6fb42076ba538bc93b44d2f5f8d8ba965f311d"
+    },
+    {
+      "id": "test-tafsir-tr",
+      "type": "tafsir",
+      "lang": "tr",
+      "title": "Test Tefsir TR (Synthetic)",
+      "author": "Synthetic Test Fixture",
+      "version": "1.0.0",
+      "schema_version": 1,
+      "size_bytes": 40960,
+      "compressed_size": 1511,
+      "sha256": "2bf137a8ca23383b09ed6db9596b173ee5e42e2d930eb5703db889dfdb331104",
+      "license": "CC0-1.0",
+      "source": "synthetic-test-fixture",
+      "url": "https://github.com/CoderMing-Studio/minevra-quran-data/releases/download/data-v0.1.0/test-tafsir-tr-1.0.0.sqlite.gz"
+    },
+    {
+      "id": "test-translation-tr",
+      "type": "translation",
+      "lang": "tr",
+      "title": "Test Meal TR (Synthetic)",
+      "author": "Synthetic Test Fixture",
+      "version": "1.0.0",
+      "schema_version": 1,
+      "size_bytes": 49152,
+      "compressed_size": 1667,
+      "sha256": "8953de88776bd3c2b54d533fc137c2fff7a63968b7a212336e63269ac90a3c3e",
+      "license": "CC0-1.0",
+      "source": "synthetic-test-fixture",
+      "url": "https://github.com/CoderMing-Studio/minevra-quran-data/releases/download/data-v0.1.0/test-translation-tr-1.0.0.sqlite.gz"
+    }
+  ]
+}

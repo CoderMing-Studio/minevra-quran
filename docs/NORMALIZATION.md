@@ -2,7 +2,7 @@
 
 Normalizasyon **yalnızca arama indeksi (`*_norm` sütunları) ve arama sorguları** için uygulanır. Gösterilen Kur'an, meal, tefsir veya hadis metni hiçbir koşulda değiştirilmez.
 
-Bu kurallar hem uygulamada (`lib/core/utils/normalize.dart`) hem de `kuran-data` paket üreticisinde birebir aynı şekilde uygulanır. Uyumluluk `test/fixtures/normalize_cases.json` golden test vektörleriyle doğrulanır.
+Bu kurallar hem uygulamada (`lib/core/utils/normalize.dart`) hem de `minevra-quran-data` paket üreticisinde birebir aynı şekilde uygulanır. Uyumluluk `test/fixtures/normalize_cases.json` golden test vektörleriyle doğrulanır.
 
 ## 1. Arapça Normalizasyonu (`normalizeArabic`)
 

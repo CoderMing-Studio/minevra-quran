@@ -19,13 +19,13 @@ Future<void> main() async {
       overrides: <Override>[
         userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
       ],
-      child: const KuranApp(),
+      child: const QuranApp(),
     ),
   );
 }
 
-class KuranApp extends ConsumerWidget {
-  const KuranApp({super.key});
+class QuranApp extends ConsumerWidget {
+  const QuranApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

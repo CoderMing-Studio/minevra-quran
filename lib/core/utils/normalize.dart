@@ -1,7 +1,7 @@
 /// Deterministic text normalization helpers for search indexing and querying.
 ///
 /// The exact same rules are documented in `docs/NORMALIZATION.md` and shared
-/// with the `kuran-data` pack generator via `test/fixtures/normalize_cases.json`.
+/// with the `minevra-quran-data` pack generator via `test/fixtures/normalize_cases.json`.
 /// Displayed text is NEVER altered by these functions.
 abstract final class TextNormalizer {
   static final RegExp _arabicRemoveRegex = RegExp(
