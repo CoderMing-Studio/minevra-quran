@@ -17,6 +17,8 @@ class TafsirAccordionCard extends StatefulWidget {
     required this.onOpenFullReader,
     this.onTapFootnote,
     this.onTapCrossRef,
+    this.referenceTerms = const <ReferenceTermTarget>[],
+    this.onTapReferenceTerm,
   });
 
   final InstalledPack pack;
@@ -24,6 +26,8 @@ class TafsirAccordionCard extends StatefulWidget {
   final VoidCallback onOpenFullReader;
   final FootnoteTapCallback? onTapFootnote;
   final CrossRefTapCallback? onTapCrossRef;
+  final List<ReferenceTermTarget> referenceTerms;
+  final ReferenceTermTapCallback? onTapReferenceTerm;
 
   @override
   State<TafsirAccordionCard> createState() => _TafsirAccordionCardState();
@@ -136,6 +140,8 @@ class _TafsirAccordionCardState extends State<TafsirAccordionCard> {
                     overflow: TextOverflow.ellipsis,
                     onTapFootnote: widget.onTapFootnote,
                     onTapCrossRef: widget.onTapCrossRef,
+                    referenceTerms: widget.referenceTerms,
+                    onTapReferenceTerm: widget.onTapReferenceTerm,
                   ),
                   const SizedBox(height: 8),
                   Align(
@@ -188,6 +194,8 @@ class TafsirFullReaderScreen extends StatelessWidget {
   final VoidCallback? onReturnToAyah;
   final FootnoteTapCallback? onTapFootnote;
   final CrossRefTapCallback? onTapCrossRef;
+  final List<ReferenceTermTarget> referenceTerms;
+  final ReferenceTermTapCallback? onTapReferenceTerm;
   final VoidCallback? onAddNote;
 
   @override
@@ -282,6 +290,8 @@ class TafsirFullReaderScreen extends StatelessWidget {
                 style: typography.tafsir.copyWith(fontSize: 16.5, height: 1.8),
                 onTapFootnote: onTapFootnote,
                 onTapCrossRef: onTapCrossRef,
+                referenceTerms: referenceTerms,
+                onTapReferenceTerm: onTapReferenceTerm,
               ),
             ),
           );

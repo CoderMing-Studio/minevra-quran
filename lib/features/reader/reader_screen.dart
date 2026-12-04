@@ -288,6 +288,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               fnId,
             ),
             onTapCrossRef: _openCrossRefPreview,
+            referenceTerms: ref.read(readerProvider).referenceTerms,
+            onTapReferenceTerm: _openReferenceTermPreview,
             onAddNote: () {
               final l10n = AppLocalizations.of(context);
               unawaited(
@@ -306,6 +308,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             },
           ),
         ),
+      ),
+    );
+  }
+
+  void _openReferenceTermPreview(ReferenceTermTarget target) {
+    final detail = ref.read(referenceProvider.notifier).loadEntryDetail(
+          packId: target.packId,
+          entryId: target.entryId,
+        );
+    if (detail == null) return;
+    unawaited(
+      showReferenceEntrySheet(
+        context: context,
+        entry: detail.entry,
+        ayahs: detail.ayahs,
+        onJumpToAyah: (int sura, int ayah) {
+          ref.read(readerProvider.notifier).goToAyah(sura, ayah);
+        },
       ),
     );
   }
@@ -583,6 +603,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onOpenSuraInfo: _openSuraInfo,
                       onTapFootnote: _openFootnotePreview,
                       onTapCrossRef: _openCrossRefPreview,
+                      onTapReferenceTerm: _openReferenceTermPreview,
                       onOpenFullTafsir: _openFullTafsir,
                       onTapWord: _openWordAnalysis,
                       highlightColorsByAyah: <String, String>{

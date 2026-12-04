@@ -14,6 +14,7 @@ import '../../data/user_db/study_repository.dart';
 import '../../shared/widgets/widgets.dart';
 import '../memorize/memorize_state.dart';
 import '../reader/reader_state.dart';
+import '../reference/reference_state.dart';
 import 'highlight_palette.dart';
 import 'study_state.dart';
 import 'widgets/note_editor_sheet.dart';
@@ -131,6 +132,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final state = ref.watch(studyProvider);
     final stats = state.stats;
     final memSummary = ref.watch(memorizeProvider).summary;
+    final refState = ref.watch(referenceProvider);
 
     final totalHighlights =
         state.ayahHighlights.length + state.passageHighlights.length;
@@ -200,6 +202,51 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               ],
             ),
           ),
+          if (refState.hasAnyResourcePacks) ...<Widget>[
+            const SizedBox(height: 12),
+            AppCard(
+              onTap: () => context.push('/reference'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceAlt,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Icon(
+                      Icons.auto_stories_outlined,
+                      color: colors.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          l10n.referenceScreenTitle,
+                          style: typography.uiBody.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${l10n.referenceTabEntries}: ${refState.entries.length} · '
+                          '${l10n.referenceTabHadiths}: ${refState.hadiths.length}',
+                          style: typography.uiLabel,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: colors.textMuted),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

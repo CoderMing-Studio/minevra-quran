@@ -356,10 +356,97 @@ abstract final class SearchEngine {
                 ),
               );
             }
+          case PackType.hadith:
+            // Respect sura filter if active by skipping non-ayah-scoped hadiths only when suraFilter is set.
+            final hasCollections = db
+                .select(
+                  "SELECT name FROM sqlite_master WHERE type='table' AND name='collections'",
+                )
+                .isNotEmpty;
+            final colJoin = hasCollections
+                ? 'LEFT JOIN collections c ON c.id = h.collection_id'
+                : '';
+            final colSel = hasCollections
+                ? 'c.title AS collection_title'
+                : 'NULL AS collection_title';
+            final rows = db.select(
+              '''
+              SELECT h.id, h.hadith_no, h.grade, h.text, $colSel
+              FROM hadiths_fts f
+              JOIN hadiths h ON h.rowid = f.rowid
+              $colJoin
+              WHERE hadiths_fts MATCH ?
+              ORDER BY h.collection_id ASC, h.hadith_no ASC
+              LIMIT ?
+              ''',
+              <Object?>[matchExpr, perPackLimit],
+            );
+            for (final r in rows) {
+              if (req.allowedSuras != null) continue;
+              final hId = r['id'] as String;
+              final colTitle = (r['collection_title'] as String?)?.trim();
+              final hNo = (r['hadith_no'] as String?)?.trim();
+              final grade = (r['grade'] as String?)?.trim();
+              final badge = (hNo != null && hNo.isNotEmpty) ? '#$hNo' : hId;
+              final subtitleParts = <String>[
+                if (colTitle != null && colTitle.isNotEmpty)
+                  colTitle
+                else
+                  target.title,
+                if (grade != null && grade.isNotEmpty) grade,
+              ];
+              collected.add(
+                SearchResultItem(
+                  packId: target.packId,
+                  packTitle: subtitleParts.join(' · '),
+                  packType: target.type,
+                  lang: target.lang,
+                  sura: 0,
+                  ayah: 0,
+                  endAyah: 0,
+                  text: r['text'] as String,
+                  itemId: hId,
+                  badgeLabel: badge,
+                ),
+              );
+            }
+          case PackType.reference:
+            final rows = db.select(
+              '''
+              SELECT e.id, e.category, e.title, e.summary, e.body_md
+              FROM entries_fts f
+              JOIN entries e ON e.rowid = f.rowid
+              WHERE entries_fts MATCH ?
+              ORDER BY e.category ASC, e.title ASC
+              LIMIT ?
+              ''',
+              <Object?>[matchExpr, perPackLimit],
+            );
+            for (final r in rows) {
+              if (req.allowedSuras != null) continue;
+              final entryId = r['id'] as String;
+              final title = r['title'] as String;
+              final summary = (r['summary'] as String?)?.trim();
+              final body = r['body_md'] as String;
+              collected.add(
+                SearchResultItem(
+                  packId: target.packId,
+                  packTitle: '${target.title} · $title',
+                  packType: target.type,
+                  lang: target.lang,
+                  sura: 0,
+                  ayah: 0,
+                  endAyah: 0,
+                  text: (summary != null && summary.isNotEmpty)
+                      ? summary
+                      : body,
+                  itemId: entryId,
+                  badgeLabel: title,
+                ),
+              );
+            }
           case PackType.tajweed:
           case PackType.topics:
-          case PackType.hadith:
-          case PackType.reference:
           case PackType.unknown:
             break;
         }

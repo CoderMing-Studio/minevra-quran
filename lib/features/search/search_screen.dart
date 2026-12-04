@@ -11,6 +11,8 @@ import '../../core/theme/app_typography.dart';
 import '../../data/packs/pack_models.dart';
 import '../../shared/widgets/widgets.dart';
 import '../reader/reader_state.dart';
+import '../reference/reference_state.dart';
+import '../reference/widgets/reference_entry_sheet.dart';
 import 'search_engine.dart';
 import 'search_models.dart';
 import 'search_state.dart';
@@ -41,6 +43,46 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _runQuery(String value) {
     unawaited(ref.read(searchProvider.notifier).submitSearch(value));
+  }
+
+  void _openResult(SearchResultItem item) {
+    if (item.packType == PackType.reference && item.itemId != null) {
+      final detail = ref.read(referenceProvider.notifier).loadEntryDetail(
+            packId: item.packId,
+            entryId: item.itemId!,
+          );
+      if (detail != null) {
+        unawaited(
+          showReferenceEntrySheet(
+            context: context,
+            entry: detail.entry,
+            ayahs: detail.ayahs,
+            onJumpToAyah: _openAyah,
+          ),
+        );
+      }
+      return;
+    }
+    if (item.packType == PackType.hadith && item.itemId != null) {
+      final detail = ref.read(referenceProvider.notifier).loadHadithDetail(
+            packId: item.packId,
+            hadithId: item.itemId!,
+          );
+      if (detail != null) {
+        unawaited(
+          showHadithDetailSheet(
+            context: context,
+            hadith: detail.hadith,
+            ayahs: detail.ayahs,
+            onJumpToAyah: _openAyah,
+          ),
+        );
+      }
+      return;
+    }
+    if (item.hasAyahReference) {
+      _openAyah(item.sura, item.ayah);
+    }
   }
 
   void _openAyah(int sura, int ayah) {
@@ -261,6 +303,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         controller.updateFilters(
                           state.filters.copyWith(
                             includeWords: !state.filters.includeWords,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (hasHadithPack) ...<Widget>[
+                    const SizedBox(width: 6),
+                    FilterCountChip(
+                      label: l10n.libraryTypeHadith,
+                      selected: state.filters.includeHadiths,
+                      onTap: () => unawaited(
+                        controller.updateFilters(
+                          state.filters.copyWith(
+                            includeHadiths: !state.filters.includeHadiths,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (hasReferencePack) ...<Widget>[
+                    const SizedBox(width: 6),
+                    FilterCountChip(
+                      label: l10n.libraryTypeReference,
+                      selected: state.filters.includeReferences,
+                      onTap: () => unawaited(
+                        controller.updateFilters(
+                          state.filters.copyWith(
+                            includeReferences: !state.filters.includeReferences,
                           ),
                         ),
                       ),
@@ -563,7 +633,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               _ResultCard(
                 item: item,
                 query: state.query,
-                onTap: () => _openAyah(item.sura, item.ayah),
+                onTap: () => _openResult(item),
               ),
           ],
         );

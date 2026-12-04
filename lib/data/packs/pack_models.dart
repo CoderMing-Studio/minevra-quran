@@ -430,3 +430,133 @@ class TajweedSpan {
   final int endOffset;
   final String rule;
 }
+
+/// Collection metadata read from a `hadith` pack's `collections` table.
+@immutable
+class HadithCollectionRecord {
+  const HadithCollectionRecord({
+    required this.id,
+    required this.title,
+    this.author,
+  });
+
+  final String id;
+  final String title;
+  final String? author;
+}
+
+/// Hadith record read from a `hadith` pack.
+/// Authenticity [grade] is strictly sourced from the pack and never inferred.
+@immutable
+class HadithRecord {
+  const HadithRecord({
+    required this.id,
+    required this.collectionId,
+    required this.text,
+    required this.textNorm,
+    this.collectionTitle,
+    this.bookNo,
+    this.hadithNo,
+    this.grade,
+    this.textAr,
+    this.packId,
+    this.packTitle,
+    this.source,
+  });
+
+  final String id;
+  final String collectionId;
+  final String? collectionTitle;
+  final String? bookNo;
+  final String? hadithNo;
+  final String? grade;
+  final String? textAr;
+  final String text;
+  final String textNorm;
+  final String? packId;
+  final String? packTitle;
+  final String? source;
+}
+
+/// Ayah link belonging to a hadith or reference entry.
+@immutable
+class AyahLinkRecord {
+  const AyahLinkRecord({
+    required this.sura,
+    required this.ayah,
+  });
+
+  final int sura;
+  final int ayah;
+
+  String get referenceLabel => '$sura:$ayah';
+}
+
+/// Standardized categories for `reference` packs (`entries.category`).
+enum ReferenceCategory {
+  concept('concept'),
+  person('person'),
+  story('story'),
+  place('place'),
+  chronology('chronology'),
+  other('other');
+
+  const ReferenceCategory(this.wireValue);
+
+  final String wireValue;
+
+  static ReferenceCategory fromWire(String? raw) {
+    final normalized = (raw ?? '').trim().toLowerCase();
+    for (final value in ReferenceCategory.values) {
+      if (value.wireValue == normalized) return value;
+    }
+    return ReferenceCategory.other;
+  }
+}
+
+/// Full entry read from a `reference` pack's `entries` table.
+@immutable
+class ReferenceEntryRecord {
+  const ReferenceEntryRecord({
+    required this.id,
+    required this.category,
+    required this.title,
+    required this.titleNorm,
+    required this.bodyMd,
+    required this.bodyNorm,
+    this.summary,
+    this.packId,
+    this.packTitle,
+    this.source,
+  });
+
+  final String id;
+  final ReferenceCategory category;
+  final String title;
+  final String titleNorm;
+  final String? summary;
+  final String bodyMd;
+  final String bodyNorm;
+  final String? packId;
+  final String? packTitle;
+  final String? source;
+}
+
+/// Lightweight title record used for fast inline concept/person matching
+/// inside translation and tafsir texts.
+@immutable
+class ReferenceTermTarget {
+  const ReferenceTermTarget({
+    required this.packId,
+    required this.entryId,
+    required this.category,
+    required this.title,
+    required this.titleNorm,
+  });
+
+  final String packId;
+  final String entryId;
+  final ReferenceCategory category;
+  final String title;
+  final String titleNorm;
+}

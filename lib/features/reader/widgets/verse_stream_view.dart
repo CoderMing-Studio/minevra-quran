@@ -10,6 +10,7 @@ import '../../study/highlight_palette.dart';
 import '../arabic_display_formatter.dart';
 import '../ayah_action_handlers.dart';
 import '../reader_state.dart';
+import 'hadith_ayah_card.dart';
 import 'rich_markup_text.dart';
 import 'tafsir_accordion_card.dart';
 import 'tajweed_text.dart';
@@ -40,6 +41,7 @@ class VerseStreamView extends StatefulWidget {
     required this.onOpenSuraInfo,
     required this.onTapFootnote,
     required this.onTapCrossRef,
+    this.onTapReferenceTerm,
     required this.onOpenFullTafsir,
     this.onTapWord,
     this.highlightColorsByAyah = const <String, String>{},
@@ -52,6 +54,7 @@ class VerseStreamView extends StatefulWidget {
   final ValueChanged<SuraInfo> onOpenSuraInfo;
   final AyahFootnoteCallback onTapFootnote;
   final CrossRefTapCallback onTapCrossRef;
+  final ReferenceTermTapCallback? onTapReferenceTerm;
   final OpenFullTafsirCallback onOpenFullTafsir;
   final ValueChanged<WordRecord>? onTapWord;
   final Map<String, String> highlightColorsByAyah;
@@ -160,6 +163,7 @@ class _VerseStreamViewState extends State<VerseStreamView> {
                   onTap: () => widget.onSelectAyah(ayah),
                   onTapFootnote: widget.onTapFootnote,
                   onTapCrossRef: widget.onTapCrossRef,
+                  onTapReferenceTerm: widget.onTapReferenceTerm,
                   onOpenFullTafsir: widget.onOpenFullTafsir,
                   onTapWord: widget.onTapWord,
                   highlightColorKey:
@@ -318,6 +322,7 @@ class _AyahStreamCard extends StatelessWidget {
     required this.onTap,
     required this.onTapFootnote,
     required this.onTapCrossRef,
+    this.onTapReferenceTerm,
     required this.onOpenFullTafsir,
     this.onTapWord,
     this.highlightColorKey,
@@ -332,6 +337,7 @@ class _AyahStreamCard extends StatelessWidget {
   final VoidCallback onTap;
   final AyahFootnoteCallback onTapFootnote;
   final CrossRefTapCallback onTapCrossRef;
+  final ReferenceTermTapCallback? onTapReferenceTerm;
   final OpenFullTafsirCallback onOpenFullTafsir;
   final ValueChanged<WordRecord>? onTapWord;
   final String? highlightColorKey;
@@ -536,6 +542,8 @@ class _AyahStreamCard extends StatelessWidget {
                               fnId,
                             ),
                             onTapCrossRef: onTapCrossRef,
+                            referenceTerms: state.referenceTerms,
+                            onTapReferenceTerm: onTapReferenceTerm,
                           ),
                         ],
                       ),
@@ -559,7 +567,15 @@ class _AyahStreamCard extends StatelessWidget {
                         fnId,
                       ),
                       onTapCrossRef: onTapCrossRef,
+                      referenceTerms: state.referenceTerms,
+                      onTapReferenceTerm: onTapReferenceTerm,
                     ),
+                if (state.hadithsForAyah(ayah.ayah).isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 10),
+                  HadithAyahCard(
+                    hadiths: state.hadithsForAyah(ayah.ayah),
+                  ),
+                ],
               ],
             ),
           ),

@@ -20,6 +20,7 @@ import '../reader/arabic_display_formatter.dart';
 import '../reader/ayah_action_handlers.dart';
 import '../reader/reader_state.dart';
 import '../reader/widgets/reading_tracks_sheet.dart';
+import '../reference/reference_state.dart';
 import 'daily_ayah_service.dart';
 
 /// Overridable clock provider so deterministic daily-ayah tests can pin dates.
@@ -47,6 +48,7 @@ class TodayScreen extends ConsumerWidget {
     final registry = ref.watch(packRegistryProvider);
     final readingRepo = ref.watch(readingRepositoryProvider);
     final memorizeState = ref.watch(memorizeProvider);
+    final referenceState = ref.watch(referenceProvider);
 
     DailyAyahPick? dailyPick;
     if (readerState.hasQuranPack &&
@@ -176,6 +178,48 @@ class TodayScreen extends ConsumerWidget {
             _MemorizeProgressCard(
               summary: memorizeState.summary,
               onOpenMemorize: () => context.push('/memorize'),
+            ),
+          ],
+          if (referenceState.hasAnyResourcePacks) ...<Widget>[
+            const SizedBox(height: 14),
+            AppCard(
+              onTap: () => context.push('/reference'),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceAlt,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Icon(
+                      Icons.auto_stories_outlined,
+                      color: colors.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          l10n.referenceScreenTitle,
+                          style: typography.titleSerif.copyWith(fontSize: 17),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${l10n.referenceTabEntries}: ${referenceState.entries.length} · '
+                          '${l10n.referenceTabHadiths}: ${referenceState.hadiths.length}',
+                          style: typography.uiLabel,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: colors.textMuted),
+                ],
+              ),
             ),
           ],
           if (recentNotes.isNotEmpty) ...<Widget>[

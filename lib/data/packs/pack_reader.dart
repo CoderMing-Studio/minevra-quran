@@ -749,6 +749,356 @@ class PackReader {
         .toList(growable: false);
   }
 
+  // ---------------------------------------------------------------------------
+  // Hadith pack queries (`type = hadith`)
+  // ---------------------------------------------------------------------------
+
+  List<HadithCollectionRecord> getHadithCollections() {
+    if (!_tableNames().contains('collections')) {
+      return const <HadithCollectionRecord>[];
+    }
+    final rows = _db.select(
+      'SELECT id, title, author FROM collections ORDER BY title ASC',
+    );
+    return rows
+        .map(
+          (Row r) => HadithCollectionRecord(
+            id: r['id'] as String,
+            title: r['title'] as String,
+            author: _nonEmpty(r['author']),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<HadithRecord> getHadiths({
+    String? collectionId,
+    int limit = 200,
+    String? packTitle,
+    String? source,
+  }) {
+    if (!_tableNames().contains('hadiths')) return const <HadithRecord>[];
+    final hasCollections = _tableNames().contains('collections');
+    final joinSql = hasCollections
+        ? 'LEFT JOIN collections c ON c.id = h.collection_id'
+        : '';
+    final colTitleSel = hasCollections
+        ? 'c.title AS collection_title'
+        : 'NULL AS collection_title';
+    final whereSql = collectionId != null ? 'WHERE h.collection_id = ?' : '';
+    final args = <Object?>[
+      if (collectionId != null) collectionId,
+      limit,
+    ];
+    final rows = _db.select(
+      '''
+      SELECT h.id, h.collection_id, $colTitleSel,
+             h.book_no, h.hadith_no, h.grade, h.text_ar, h.text, h.text_norm
+      FROM hadiths h
+      $joinSql
+      $whereSql
+      ORDER BY h.collection_id ASC, h.hadith_no ASC, h.id ASC
+      LIMIT ?
+      ''',
+      args,
+    );
+    return rows
+        .map((Row r) => _mapHadith(r, packTitle: packTitle, source: source))
+        .toList(growable: false);
+  }
+
+  HadithRecord? getHadithById(
+    String id, {
+    String? packTitle,
+    String? source,
+  }) {
+    if (!_tableNames().contains('hadiths')) return null;
+    final hasCollections = _tableNames().contains('collections');
+    final joinSql = hasCollections
+        ? 'LEFT JOIN collections c ON c.id = h.collection_id'
+        : '';
+    final colTitleSel = hasCollections
+        ? 'c.title AS collection_title'
+        : 'NULL AS collection_title';
+    final rows = _db.select(
+      '''
+      SELECT h.id, h.collection_id, $colTitleSel,
+             h.book_no, h.hadith_no, h.grade, h.text_ar, h.text, h.text_norm
+      FROM hadiths h
+      $joinSql
+      WHERE h.id = ?
+      LIMIT 1
+      ''',
+      <Object?>[id],
+    );
+    if (rows.isEmpty) return null;
+    return _mapHadith(rows.first, packTitle: packTitle, source: source);
+  }
+
+  List<HadithRecord> getHadithsByAyah(
+    int sura,
+    int ayah, {
+    String? packTitle,
+    String? source,
+  }) {
+    final tables = _tableNames();
+    if (!tables.contains('hadiths') || !tables.contains('hadith_ayahs')) {
+      return const <HadithRecord>[];
+    }
+    final hasCollections = tables.contains('collections');
+    final joinSql = hasCollections
+        ? 'LEFT JOIN collections c ON c.id = h.collection_id'
+        : '';
+    final colTitleSel = hasCollections
+        ? 'c.title AS collection_title'
+        : 'NULL AS collection_title';
+    final rows = _db.select(
+      '''
+      SELECT h.id, h.collection_id, $colTitleSel,
+             h.book_no, h.hadith_no, h.grade, h.text_ar, h.text, h.text_norm
+      FROM hadith_ayahs ha
+      JOIN hadiths h ON h.id = ha.hadith_id
+      $joinSql
+      WHERE ha.sura = ? AND ha.ayah = ?
+      ORDER BY h.collection_id ASC, h.hadith_no ASC, h.id ASC
+      ''',
+      <Object?>[sura, ayah],
+    );
+    return rows
+        .map((Row r) => _mapHadith(r, packTitle: packTitle, source: source))
+        .toList(growable: false);
+  }
+
+  Map<int, List<HadithRecord>> getHadithsBySura(
+    int sura, {
+    String? packTitle,
+    String? source,
+  }) {
+    final tables = _tableNames();
+    if (!tables.contains('hadiths') || !tables.contains('hadith_ayahs')) {
+      return const <int, List<HadithRecord>>{};
+    }
+    final hasCollections = tables.contains('collections');
+    final joinSql = hasCollections
+        ? 'LEFT JOIN collections c ON c.id = h.collection_id'
+        : '';
+    final colTitleSel = hasCollections
+        ? 'c.title AS collection_title'
+        : 'NULL AS collection_title';
+    final rows = _db.select(
+      '''
+      SELECT ha.ayah AS linked_ayah,
+             h.id, h.collection_id, $colTitleSel,
+             h.book_no, h.hadith_no, h.grade, h.text_ar, h.text, h.text_norm
+      FROM hadith_ayahs ha
+      JOIN hadiths h ON h.id = ha.hadith_id
+      $joinSql
+      WHERE ha.sura = ?
+      ORDER BY ha.ayah ASC, h.collection_id ASC, h.hadith_no ASC, h.id ASC
+      ''',
+      <Object?>[sura],
+    );
+    final result = <int, List<HadithRecord>>{};
+    for (final r in rows) {
+      final ayah = r['linked_ayah'] as int;
+      result
+          .putIfAbsent(ayah, () => <HadithRecord>[])
+          .add(_mapHadith(r, packTitle: packTitle, source: source));
+    }
+    return result;
+  }
+
+  List<AyahLinkRecord> getHadithAyahLinks(String hadithId) {
+    if (!_tableNames().contains('hadith_ayahs')) {
+      return const <AyahLinkRecord>[];
+    }
+    final rows = _db.select(
+      '''
+      SELECT sura, ayah
+      FROM hadith_ayahs
+      WHERE hadith_id = ?
+      ORDER BY sura ASC, ayah ASC
+      ''',
+      <Object?>[hadithId],
+    );
+    return rows
+        .map(
+          (Row r) => AyahLinkRecord(
+            sura: r['sura'] as int,
+            ayah: r['ayah'] as int,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<HadithRecord> searchHadiths(
+    String normalizedQuery, {
+    int limit = 50,
+    String? packTitle,
+    String? source,
+  }) {
+    final trimmed = normalizedQuery.trim();
+    final tables = _tableNames();
+    if (trimmed.isEmpty ||
+        !tables.contains('hadiths') ||
+        !tables.contains('hadiths_fts')) {
+      return const <HadithRecord>[];
+    }
+    final hasCollections = tables.contains('collections');
+    final joinSql = hasCollections
+        ? 'LEFT JOIN collections c ON c.id = h.collection_id'
+        : '';
+    final colTitleSel = hasCollections
+        ? 'c.title AS collection_title'
+        : 'NULL AS collection_title';
+    final rows = _db.select(
+      '''
+      SELECT h.id, h.collection_id, $colTitleSel,
+             h.book_no, h.hadith_no, h.grade, h.text_ar, h.text, h.text_norm
+      FROM hadiths_fts f
+      JOIN hadiths h ON h.rowid = f.rowid
+      $joinSql
+      WHERE hadiths_fts MATCH ?
+      ORDER BY h.collection_id ASC, h.hadith_no ASC
+      LIMIT ?
+      ''',
+      <Object?>[trimmed, limit],
+    );
+    return rows
+        .map((Row r) => _mapHadith(r, packTitle: packTitle, source: source))
+        .toList(growable: false);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reference pack queries (`type = reference`)
+  // ---------------------------------------------------------------------------
+
+  List<ReferenceEntryRecord> getReferenceEntries({
+    ReferenceCategory? category,
+    int limit = 500,
+    String? packTitle,
+    String? source,
+  }) {
+    if (!_tableNames().contains('entries')) {
+      return const <ReferenceEntryRecord>[];
+    }
+    final whereSql = category != null ? 'WHERE category = ?' : '';
+    final args = <Object?>[
+      if (category != null) category.wireValue,
+      limit,
+    ];
+    final rows = _db.select(
+      '''
+      SELECT id, category, title, title_norm, summary, body_md, body_norm
+      FROM entries
+      $whereSql
+      ORDER BY category ASC, title ASC
+      LIMIT ?
+      ''',
+      args,
+    );
+    return rows
+        .map(
+          (Row r) =>
+              _mapReferenceEntry(r, packTitle: packTitle, source: source),
+        )
+        .toList(growable: false);
+  }
+
+  ReferenceEntryRecord? getReferenceEntryById(
+    String id, {
+    String? packTitle,
+    String? source,
+  }) {
+    if (!_tableNames().contains('entries')) return null;
+    final rows = _db.select(
+      '''
+      SELECT id, category, title, title_norm, summary, body_md, body_norm
+      FROM entries
+      WHERE id = ?
+      LIMIT 1
+      ''',
+      <Object?>[id],
+    );
+    if (rows.isEmpty) return null;
+    return _mapReferenceEntry(rows.first, packTitle: packTitle, source: source);
+  }
+
+  List<AyahLinkRecord> getReferenceEntryAyahs(String entryId) {
+    if (!_tableNames().contains('entry_ayahs')) {
+      return const <AyahLinkRecord>[];
+    }
+    final rows = _db.select(
+      '''
+      SELECT sura, ayah
+      FROM entry_ayahs
+      WHERE entry_id = ?
+      ORDER BY sura ASC, ayah ASC
+      ''',
+      <Object?>[entryId],
+    );
+    return rows
+        .map(
+          (Row r) => AyahLinkRecord(
+            sura: r['sura'] as int,
+            ayah: r['ayah'] as int,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<ReferenceTermTarget> getReferenceTermTargets() {
+    if (!_tableNames().contains('entries')) {
+      return const <ReferenceTermTarget>[];
+    }
+    final rows = _db.select(
+      'SELECT id, category, title, title_norm FROM entries ORDER BY LENGTH(title) DESC',
+    );
+    return rows
+        .map(
+          (Row r) => ReferenceTermTarget(
+            packId: packId,
+            entryId: r['id'] as String,
+            category: ReferenceCategory.fromWire(r['category'] as String?),
+            title: r['title'] as String,
+            titleNorm: r['title_norm'] as String,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<ReferenceEntryRecord> searchReferenceEntries(
+    String normalizedQuery, {
+    int limit = 50,
+    String? packTitle,
+    String? source,
+  }) {
+    final trimmed = normalizedQuery.trim();
+    final tables = _tableNames();
+    if (trimmed.isEmpty ||
+        !tables.contains('entries') ||
+        !tables.contains('entries_fts')) {
+      return const <ReferenceEntryRecord>[];
+    }
+    final rows = _db.select(
+      '''
+      SELECT e.id, e.category, e.title, e.title_norm, e.summary, e.body_md, e.body_norm
+      FROM entries_fts f
+      JOIN entries e ON e.rowid = f.rowid
+      WHERE entries_fts MATCH ?
+      ORDER BY e.category ASC, e.title ASC
+      LIMIT ?
+      ''',
+      <Object?>[trimmed, limit],
+    );
+    return rows
+        .map(
+          (Row r) =>
+              _mapReferenceEntry(r, packTitle: packTitle, source: source),
+        )
+        .toList(growable: false);
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -851,6 +1201,46 @@ class PackReader {
       morphology:
           cols.contains('morphology') ? _nonEmpty(r['morphology']) : null,
       irab: cols.contains('irab') ? _nonEmpty(r['irab']) : null,
+    );
+  }
+
+  HadithRecord _mapHadith(
+    Row r, {
+    String? packTitle,
+    String? source,
+  }) {
+    return HadithRecord(
+      id: r['id'] as String,
+      collectionId: r['collection_id'] as String,
+      collectionTitle: _nonEmpty(r['collection_title']),
+      bookNo: _nonEmpty(r['book_no']),
+      hadithNo: _nonEmpty(r['hadith_no']),
+      grade: _nonEmpty(r['grade']),
+      textAr: _nonEmpty(r['text_ar']),
+      text: r['text'] as String,
+      textNorm: r['text_norm'] as String,
+      packId: packId,
+      packTitle: packTitle,
+      source: source,
+    );
+  }
+
+  ReferenceEntryRecord _mapReferenceEntry(
+    Row r, {
+    String? packTitle,
+    String? source,
+  }) {
+    return ReferenceEntryRecord(
+      id: r['id'] as String,
+      category: ReferenceCategory.fromWire(r['category'] as String?),
+      title: r['title'] as String,
+      titleNorm: r['title_norm'] as String,
+      summary: _nonEmpty(r['summary']),
+      bodyMd: r['body_md'] as String,
+      bodyNorm: r['body_norm'] as String,
+      packId: packId,
+      packTitle: packTitle,
+      source: source,
     );
   }
 }

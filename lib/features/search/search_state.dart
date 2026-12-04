@@ -384,6 +384,8 @@ class SearchController extends Notifier<SearchState> {
         PackType.translation => filters.includeTranslations,
         PackType.tafsir => filters.includeTafsirs,
         PackType.words => filters.includeWords,
+        PackType.hadith => filters.includeHadiths,
+        PackType.reference => filters.includeReferences,
         _ => false,
       };
       if (!typeAllowed) continue;

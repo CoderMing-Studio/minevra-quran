@@ -6,6 +6,7 @@ import '../../features/library/library_screen.dart';
 import '../../features/memorize/memorize_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/reader/reader_screen.dart';
+import '../../features/reference/reference_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/settings/app_settings_state.dart';
 import '../../features/settings/settings_screen.dart';
@@ -104,6 +105,18 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
               initialSura: sura,
               initialAyah: ayah,
             ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/reference',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (BuildContext context, GoRouterState state) {
+          final reduceMotion = ref.read(appSettingsProvider).reduceMotion;
+          return AppMotion.fadeThroughPage<void>(
+            key: state.pageKey,
+            reduceMotion: reduceMotion,
+            child: const ReferenceScreen(),
           );
         },
       ),

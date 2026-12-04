@@ -107,6 +107,10 @@ class ReaderState {
     this.activeTajweedPack,
     this.currentSuraWords = const <int, List<WordRecord>>{},
     this.currentSuraTajweed = const <int, List<TajweedSpan>>{},
+    this.currentSuraHadiths = const <int, List<HadithRecord>>{},
+    this.referenceTerms = const <ReferenceTermTarget>[],
+    this.installedHadiths = const <InstalledPack>[],
+    this.installedReferences = const <InstalledPack>[],
     this.availableScripts = const <ArabicScriptOption>[
       ArabicScriptOption.uthmani,
     ],
@@ -148,9 +152,18 @@ class ReaderState {
   final InstalledPack? activeTajweedPack;
   final Map<int, List<WordRecord>> currentSuraWords;
   final Map<int, List<TajweedSpan>> currentSuraTajweed;
+  final Map<int, List<HadithRecord>> currentSuraHadiths;
+  final List<ReferenceTermTarget> referenceTerms;
+  final List<InstalledPack> installedHadiths;
+  final List<InstalledPack> installedReferences;
 
   bool get hasWordsPack => activeWordsPack != null;
   bool get hasTajweedPack => activeTajweedPack != null;
+  bool get hasHadithPacks => installedHadiths.isNotEmpty;
+  bool get hasReferencePacks => installedReferences.isNotEmpty;
+
+  List<HadithRecord> hadithsForAyah(int ayah) =>
+      currentSuraHadiths[ayah] ?? const <HadithRecord>[];
   final List<ArabicScriptOption> availableScripts;
   final List<SuraInfo> suras;
   final List<int> availablePages;
@@ -228,6 +241,10 @@ class ReaderState {
     InstalledPack? activeTajweedPack,
     Map<int, List<WordRecord>>? currentSuraWords,
     Map<int, List<TajweedSpan>>? currentSuraTajweed,
+    Map<int, List<HadithRecord>>? currentSuraHadiths,
+    List<ReferenceTermTarget>? referenceTerms,
+    List<InstalledPack>? installedHadiths,
+    List<InstalledPack>? installedReferences,
     List<ArabicScriptOption>? availableScripts,
     List<SuraInfo>? suras,
     List<int>? availablePages,
@@ -273,6 +290,10 @@ class ReaderState {
       activeTajweedPack: activeTajweedPack ?? this.activeTajweedPack,
       currentSuraWords: currentSuraWords ?? this.currentSuraWords,
       currentSuraTajweed: currentSuraTajweed ?? this.currentSuraTajweed,
+      currentSuraHadiths: currentSuraHadiths ?? this.currentSuraHadiths,
+      referenceTerms: referenceTerms ?? this.referenceTerms,
+      installedHadiths: installedHadiths ?? this.installedHadiths,
+      installedReferences: installedReferences ?? this.installedReferences,
       availableScripts: availableScripts ?? this.availableScripts,
       suras: suras ?? this.suras,
       availablePages: availablePages ?? this.availablePages,
@@ -380,6 +401,8 @@ class ReaderController extends Notifier<ReaderState> {
     final tafsirPacks = registry.listByType(PackType.tafsir);
     final wordsPacks = registry.listByType(PackType.words);
     final tajweedPacks = registry.listByType(PackType.tajweed);
+    final hadithPacks = registry.listByType(PackType.hadith);
+    final referencePacks = registry.listByType(PackType.reference);
     final activeWordsPack = wordsPacks.isNotEmpty ? wordsPacks.first : null;
     final activeTajweedPack =
         tajweedPacks.isNotEmpty ? tajweedPacks.first : null;
@@ -489,6 +512,11 @@ class ReaderController extends Notifier<ReaderState> {
       sura: currentSura,
       tajweedPackId: activeTajweedPack?.packId,
     );
+    final currentSuraHadiths = _loadHadithsForSura(
+      sura: currentSura,
+      hadithPacks: hadithPacks,
+    );
+    final referenceTerms = _loadReferenceTerms(referencePacks);
 
     final bismillahText = _resolveBismillahText(meta, quranReader);
 
@@ -517,6 +545,10 @@ class ReaderController extends Notifier<ReaderState> {
       currentSuraTafsirs: currentSuraTafsirs,
       currentSuraWords: currentSuraWords,
       currentSuraTajweed: currentSuraTajweed,
+      currentSuraHadiths: currentSuraHadiths,
+      referenceTerms: referenceTerms,
+      installedHadiths: hadithPacks,
+      installedReferences: referencePacks,
       bookmarkKeys: bookmarkKeys,
       tracks: tracks,
       activeTrack: activeTrack,
@@ -636,6 +668,52 @@ class ReaderController extends Notifier<ReaderState> {
     } on Object {
       return const <int, List<WordRecord>>{};
     }
+  }
+
+  Map<int, List<HadithRecord>> _loadHadithsForSura({
+    required int sura,
+    required List<InstalledPack> hadithPacks,
+  }) {
+    if (hadithPacks.isEmpty) return const <int, List<HadithRecord>>{};
+    final registry = ref.read(packRegistryProvider);
+    if (registry == null) return const <int, List<HadithRecord>>{};
+    final merged = <int, List<HadithRecord>>{};
+    for (final pack in hadithPacks) {
+      try {
+        final reader = registry.openReader(pack.packId);
+        final byAyah = reader.getHadithsBySura(
+          sura,
+          packTitle: pack.title,
+          source: pack.source,
+        );
+        for (final entry in byAyah.entries) {
+          merged
+              .putIfAbsent(entry.key, () => <HadithRecord>[])
+              .addAll(entry.value);
+        }
+      } on Object {
+        // Ignore unreadable hadith pack cleanly.
+      }
+    }
+    return merged;
+  }
+
+  List<ReferenceTermTarget> _loadReferenceTerms(
+    List<InstalledPack> referencePacks,
+  ) {
+    if (referencePacks.isEmpty) return const <ReferenceTermTarget>[];
+    final registry = ref.read(packRegistryProvider);
+    if (registry == null) return const <ReferenceTermTarget>[];
+    final terms = <ReferenceTermTarget>[];
+    for (final pack in referencePacks) {
+      try {
+        final reader = registry.openReader(pack.packId);
+        terms.addAll(reader.getReferenceTermTargets());
+      } on Object {
+        // Ignore unreadable reference pack cleanly.
+      }
+    }
+    return terms;
   }
 
   Map<int, List<TajweedSpan>> _loadTajweedForSura({
@@ -837,6 +915,12 @@ class ReaderController extends Notifier<ReaderState> {
             sura: target.sura,
             tajweedPackId: state.activeTajweedPack?.packId,
           );
+    final hadiths = !suraChanged && state.currentSuraHadiths.isNotEmpty
+        ? state.currentSuraHadiths
+        : _loadHadithsForSura(
+            sura: target.sura,
+            hadithPacks: state.installedHadiths,
+          );
 
     _persistPosition(
       sura: target.sura,
@@ -857,6 +941,7 @@ class ReaderController extends Notifier<ReaderState> {
       currentSuraTafsirs: tafsirs,
       currentSuraWords: words,
       currentSuraTajweed: tajweed,
+      currentSuraHadiths: hadiths,
       clearSelectedAyah: true,
       tracks: readingRepo?.listTracks() ?? state.tracks,
       activeTrack: readingRepo?.getActiveTrack() ?? state.activeTrack,
@@ -901,6 +986,12 @@ class ReaderController extends Notifier<ReaderState> {
             tajweedPackId: state.activeTajweedPack?.packId,
           )
         : state.currentSuraTajweed;
+    final hadiths = suraChanged
+        ? _loadHadithsForSura(
+            sura: first.sura,
+            hadithPacks: state.installedHadiths,
+          )
+        : state.currentSuraHadiths;
 
     _persistPosition(
       sura: first.sura,
@@ -921,6 +1012,7 @@ class ReaderController extends Notifier<ReaderState> {
       currentSuraTafsirs: tafsirs,
       currentSuraWords: words,
       currentSuraTajweed: tajweed,
+      currentSuraHadiths: hadiths,
       clearSelectedAyah: true,
       tracks: readingRepo?.listTracks() ?? state.tracks,
       activeTrack: readingRepo?.getActiveTrack() ?? state.activeTrack,

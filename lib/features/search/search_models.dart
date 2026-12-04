@@ -21,6 +21,8 @@ class SearchFilters {
     this.includeTranslations = true,
     this.includeTafsirs = true,
     this.includeWords = true,
+    this.includeHadiths = true,
+    this.includeReferences = true,
     this.selectedPackIds = const <String>{},
     this.suraFilter,
     this.revelationFilter = RevelationFilter.all,
@@ -30,6 +32,8 @@ class SearchFilters {
   final bool includeTranslations;
   final bool includeTafsirs;
   final bool includeWords;
+  final bool includeHadiths;
+  final bool includeReferences;
 
   /// When non-empty, restricts search to only these pack IDs.
   final Set<String> selectedPackIds;
@@ -44,6 +48,8 @@ class SearchFilters {
     bool? includeTranslations,
     bool? includeTafsirs,
     bool? includeWords,
+    bool? includeHadiths,
+    bool? includeReferences,
     Set<String>? selectedPackIds,
     int? suraFilter,
     bool clearSuraFilter = false,
@@ -54,6 +60,8 @@ class SearchFilters {
       includeTranslations: includeTranslations ?? this.includeTranslations,
       includeTafsirs: includeTafsirs ?? this.includeTafsirs,
       includeWords: includeWords ?? this.includeWords,
+      includeHadiths: includeHadiths ?? this.includeHadiths,
+      includeReferences: includeReferences ?? this.includeReferences,
       selectedPackIds: selectedPackIds ?? this.selectedPackIds,
       suraFilter: clearSuraFilter ? null : (suraFilter ?? this.suraFilter),
       revelationFilter: revelationFilter ?? this.revelationFilter,
@@ -65,6 +73,8 @@ class SearchFilters {
         'includeTranslations': includeTranslations,
         'includeTafsirs': includeTafsirs,
         'includeWords': includeWords,
+        'includeHadiths': includeHadiths,
+        'includeReferences': includeReferences,
         'selectedPackIds': selectedPackIds.toList(growable: false),
         'suraFilter': suraFilter,
         'revelationFilter': revelationFilter.name,
@@ -85,6 +95,8 @@ class SearchFilters {
       includeTranslations: map['includeTranslations'] as bool? ?? true,
       includeTafsirs: map['includeTafsirs'] as bool? ?? true,
       includeWords: map['includeWords'] as bool? ?? true,
+      includeHadiths: map['includeHadiths'] as bool? ?? true,
+      includeReferences: map['includeReferences'] as bool? ?? true,
       selectedPackIds: ids,
       suraFilter: map['suraFilter'] as int?,
       revelationFilter: rev,
@@ -103,6 +115,8 @@ class SearchResultItem {
     required this.ayah,
     required this.endAyah,
     required this.text,
+    this.itemId,
+    this.badgeLabel,
   });
 
   final String packId;
@@ -113,9 +127,16 @@ class SearchResultItem {
   final int ayah;
   final int endAyah;
   final String text;
+  final String? itemId;
+  final String? badgeLabel;
 
-  String get referenceLabel =>
-      endAyah > ayah ? '$sura:$ayah-$endAyah' : '$sura:$ayah';
+  bool get hasAyahReference => sura > 0 && ayah > 0;
+
+  String get referenceLabel {
+    if (badgeLabel != null && badgeLabel!.isNotEmpty) return badgeLabel!;
+    if (!hasAyahReference) return packTitle;
+    return endAyah > ayah ? '$sura:$ayah-$endAyah' : '$sura:$ayah';
+  }
 }
 
 @immutable
