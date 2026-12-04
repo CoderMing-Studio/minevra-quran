@@ -248,8 +248,7 @@ abstract final class PackInstallerWorker {
     }
     final buffer = StringBuffer();
     for (final row in rows) {
-      buffer.write('${row['sura']}:${row['ayah']}|${row['text_uthmani']}
-');
+      buffer.writeln('${row['sura']}:${row['ayah']}|${row['text_uthmani']}');
     }
     return sha256.convert(utf8.encode(buffer.toString())).toString();
   }
