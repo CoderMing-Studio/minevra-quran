@@ -108,6 +108,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 await Clipboard.setData(ClipboardData(text: md));
                 if (!sheetContext.mounted) return;
                 Navigator.of(sheetContext).pop();
+                if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(l10n.studyExportCopied)),
                 );
