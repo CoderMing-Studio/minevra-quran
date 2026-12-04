@@ -543,6 +543,83 @@ class PackReader {
     return rows.map(_mapTafsir).toList(growable: false);
   }
 
+  // --- Topics pack queries ---
+
+  List<TopicRecord> getTopics({String? parentId}) {
+    if (!_tableNames().contains('topics')) return const <TopicRecord>[];
+    final rows = parentId == null
+        ? _db.select(
+            '''
+            SELECT id, parent_id, title, title_norm, description
+            FROM topics
+            WHERE parent_id IS NULL OR parent_id = ''
+            ORDER BY title ASC
+            ''',
+          )
+        : _db.select(
+            '''
+            SELECT id, parent_id, title, title_norm, description
+            FROM topics
+            WHERE parent_id = ?
+            ORDER BY title ASC
+            ''',
+            <Object?>[parentId],
+          );
+    return rows.map(_mapTopic).toList(growable: false);
+  }
+
+  List<TopicRecord> getAllTopics() {
+    if (!_tableNames().contains('topics')) return const <TopicRecord>[];
+    final rows = _db.select(
+      '''
+      SELECT id, parent_id, title, title_norm, description
+      FROM topics
+      ORDER BY title ASC
+      ''',
+    );
+    return rows.map(_mapTopic).toList(growable: false);
+  }
+
+  List<TopicAyahRange> getTopicAyahs(String topicId) {
+    if (!_tableNames().contains('topic_ayahs')) {
+      return const <TopicAyahRange>[];
+    }
+    final rows = _db.select(
+      '''
+      SELECT topic_id, sura, start_ayah, end_ayah
+      FROM topic_ayahs
+      WHERE topic_id = ?
+      ORDER BY sura ASC, start_ayah ASC
+      ''',
+      <Object?>[topicId],
+    );
+    return rows
+        .map(
+          (Row r) => TopicAyahRange(
+            topicId: r['topic_id'] as String,
+            sura: r['sura'] as int,
+            startAyah: r['start_ayah'] as int,
+            endAyah: r['end_ayah'] as int,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<TopicRecord> searchTopics(String normalizedQuery, {int limit = 50}) {
+    if (!_tableNames().contains('topics_fts')) return const <TopicRecord>[];
+    final rows = _db.select(
+      '''
+      SELECT t.id, t.parent_id, t.title, t.title_norm, t.description
+      FROM topics_fts f
+      JOIN topics t ON t.rowid = f.rowid
+      WHERE topics_fts MATCH ?
+      LIMIT ?
+      ''',
+      <Object?>[normalizedQuery, limit],
+    );
+    return rows.map(_mapTopic).toList(growable: false);
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -603,6 +680,17 @@ class PackReader {
       endAyah: r['end_ayah'] as int,
       text: r['text'] as String,
       textNorm: r['text_norm'] as String,
+    );
+  }
+
+  TopicRecord _mapTopic(Row r) {
+    final parent = r['parent_id'] as String?;
+    return TopicRecord(
+      id: r['id'] as String,
+      parentId: (parent == null || parent.isEmpty) ? null : parent,
+      title: r['title'] as String,
+      titleNorm: r['title_norm'] as String,
+      description: r['description'] as String?,
     );
   }
 }

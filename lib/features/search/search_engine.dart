@@ -1,0 +1,311 @@
+import 'dart:isolate';
+
+import 'package:flutter/foundation.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import '../../core/utils/normalize.dart';
+import '../../data/packs/pack_models.dart';
+import 'search_models.dart';
+
+@immutable
+class SearchPackTarget {
+  const SearchPackTarget({
+    required this.packId,
+    required this.title,
+    required this.type,
+    required this.lang,
+    required this.filePath,
+  });
+
+  final String packId;
+  final String title;
+  final PackType type;
+  final String lang;
+  final String filePath;
+}
+
+@immutable
+class _IsolateSearchRequest {
+  const _IsolateSearchRequest({
+    required this.query,
+    required this.targets,
+    required this.allowedSuras,
+    required this.offset,
+    required this.pageSize,
+  });
+
+  final String query;
+  final List<SearchPackTarget> targets;
+  final Set<int>? allowedSuras;
+  final int offset;
+  final int pageSize;
+}
+
+/// Multi-source FTS5 search engine that runs inside `Isolate.run` so the UI
+/// thread never blocks even on large Quran, translation, and tafsir packs.
+abstract final class SearchEngine {
+  static const int defaultPageSize = 30;
+
+  /// Builds a safe FTS5 MATCH expression from a normalized query string.
+  static String buildFtsMatchQuery(String normalized) {
+    final tokens = normalized
+        .split(RegExp(r'\s+'))
+        .map((String t) => t.replaceAll('"', '').trim())
+        .where((String t) => t.isNotEmpty)
+        .toList(growable: false);
+    if (tokens.isEmpty) return '';
+    return tokens.map((String t) => '"$t"*').join(' ');
+  }
+
+  /// Resolves direct navigation shortcuts like `"2:255"`, `"2 255"`, `"2"`,
+  /// or matching sura names (TR/EN/AR/translit).
+  static List<DirectJumpSuggestion> resolveDirectJumps({
+    required String rawQuery,
+    required List<SuraInfo> suras,
+    required String languageCode,
+  }) {
+    final trimmed = rawQuery.trim();
+    if (trimmed.isEmpty || suras.isEmpty) {
+      return const <DirectJumpSuggestion>[];
+    }
+
+    final suggestions = <DirectJumpSuggestion>[];
+    final suraMap = <int, SuraInfo>{for (final s in suras) s.sura: s};
+
+    // Pattern: `2:255` or `2 255`
+    final refMatch = RegExp(r'^(\d{1,3})\s*[:\s]\s*(\d{1,3})$').firstMatch(
+      trimmed,
+    );
+    if (refMatch != null) {
+      final s = int.parse(refMatch.group(1)!);
+      final a = int.parse(refMatch.group(2)!);
+      final info = suraMap[s];
+      if (info != null && a >= 1 && a <= info.ayahCount) {
+        suggestions.add(
+          DirectJumpSuggestion(
+            sura: s,
+            ayah: a,
+            label: '${info.localizedName(languageCode)} $s:$a',
+          ),
+        );
+      }
+      return suggestions;
+    }
+
+    // Pattern: single sura number `2`
+    final suraNum = int.tryParse(trimmed);
+    if (suraNum != null && suraMap.containsKey(suraNum)) {
+      final info = suraMap[suraNum]!;
+      suggestions.add(
+        DirectJumpSuggestion(
+          sura: info.sura,
+          ayah: 1,
+          label: '${info.sura}. ${info.localizedName(languageCode)}',
+        ),
+      );
+      return suggestions;
+    }
+
+    // Pattern: sura name match (normalized Turkish/Arabic/English)
+    final normTr = TextNormalizer.normalizeTurkish(trimmed, loose: true);
+    final normAr = TextNormalizer.normalizeArabic(trimmed);
+    for (final s in suras) {
+      final matchesTr = normTr.isNotEmpty &&
+          (TextNormalizer.normalizeTurkish(s.nameTr, loose: true)
+                  .contains(normTr) ||
+              TextNormalizer.normalizeTurkish(s.nameEn, loose: true)
+                  .contains(normTr) ||
+              TextNormalizer.normalizeTurkish(s.nameTranslit, loose: true)
+                  .contains(normTr));
+      final matchesAr = normAr.isNotEmpty &&
+          TextNormalizer.normalizeArabic(s.nameAr).contains(normAr);
+      if (matchesTr || matchesAr) {
+        suggestions.add(
+          DirectJumpSuggestion(
+            sura: s.sura,
+            ayah: 1,
+            label: '${s.sura}. ${s.localizedName(languageCode)}',
+          ),
+        );
+        if (suggestions.length >= 3) break;
+      }
+    }
+
+    return suggestions;
+  }
+
+  /// Executes FTS5 search across [targets] in a background isolate.
+  static Future<SearchPageResult> searchInIsolate({
+    required String query,
+    required List<SearchPackTarget> targets,
+    Set<int>? allowedSuras,
+    int offset = 0,
+    int pageSize = defaultPageSize,
+  }) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty || targets.isEmpty) {
+      return const SearchPageResult(
+        items: <SearchResultItem>[],
+        hasMore: false,
+        elapsedMs: 0,
+      );
+    }
+
+    final req = _IsolateSearchRequest(
+      query: trimmed,
+      targets: targets,
+      allowedSuras: allowedSuras,
+      offset: offset,
+      pageSize: pageSize,
+    );
+
+    return Isolate.run<SearchPageResult>(() => _executeSearch(req));
+  }
+
+  static SearchPageResult _executeSearch(_IsolateSearchRequest req) {
+    final sw = Stopwatch()..start();
+    final collected = <SearchResultItem>[];
+    final targetNeed = req.offset + req.pageSize + 1;
+    final perPackLimit = targetNeed.clamp(30, 500);
+
+    for (final target in req.targets) {
+      final normalized = TextNormalizer.normalizeForLang(
+        req.query,
+        lang: target.lang,
+        loose: target.lang.toLowerCase() == 'tr',
+      );
+      final matchExpr = buildFtsMatchQuery(normalized);
+      if (matchExpr.isEmpty) continue;
+
+      Database? db;
+      try {
+        db = sqlite3.open(target.filePath, mode: OpenMode.readOnly);
+        switch (target.type) {
+          case PackType.quran:
+            final rows = db.select(
+              '''
+              SELECT a.sura, a.ayah, a.text_uthmani
+              FROM ayahs_fts f
+              JOIN ayahs a ON a.rowid = f.rowid
+              WHERE ayahs_fts MATCH ?
+              ORDER BY a.sura ASC, a.ayah ASC
+              LIMIT ?
+              ''',
+              <Object?>[matchExpr, perPackLimit],
+            );
+            for (final r in rows) {
+              final sura = r['sura'] as int;
+              if (req.allowedSuras != null &&
+                  !req.allowedSuras!.contains(sura)) {
+                continue;
+              }
+              final ayah = r['ayah'] as int;
+              collected.add(
+                SearchResultItem(
+                  packId: target.packId,
+                  packTitle: target.title,
+                  packType: target.type,
+                  lang: target.lang,
+                  sura: sura,
+                  ayah: ayah,
+                  endAyah: ayah,
+                  text: r['text_uthmani'] as String,
+                ),
+              );
+            }
+          case PackType.translation:
+            final rows = db.select(
+              '''
+              SELECT v.sura, v.ayah, v.text
+              FROM verses_fts f
+              JOIN verses v ON v.rowid = f.rowid
+              WHERE verses_fts MATCH ?
+              ORDER BY v.sura ASC, v.ayah ASC
+              LIMIT ?
+              ''',
+              <Object?>[matchExpr, perPackLimit],
+            );
+            for (final r in rows) {
+              final sura = r['sura'] as int;
+              if (req.allowedSuras != null &&
+                  !req.allowedSuras!.contains(sura)) {
+                continue;
+              }
+              final ayah = r['ayah'] as int;
+              collected.add(
+                SearchResultItem(
+                  packId: target.packId,
+                  packTitle: target.title,
+                  packType: target.type,
+                  lang: target.lang,
+                  sura: sura,
+                  ayah: ayah,
+                  endAyah: ayah,
+                  text: r['text'] as String,
+                ),
+              );
+            }
+          case PackType.tafsir:
+            final rows = db.select(
+              '''
+              SELECT b.sura, b.start_ayah, b.end_ayah, b.text
+              FROM blocks_fts f
+              JOIN blocks b ON b.rowid = f.rowid
+              WHERE blocks_fts MATCH ?
+              ORDER BY b.sura ASC, b.start_ayah ASC
+              LIMIT ?
+              ''',
+              <Object?>[matchExpr, perPackLimit],
+            );
+            for (final r in rows) {
+              final sura = r['sura'] as int;
+              if (req.allowedSuras != null &&
+                  !req.allowedSuras!.contains(sura)) {
+                continue;
+              }
+              collected.add(
+                SearchResultItem(
+                  packId: target.packId,
+                  packTitle: target.title,
+                  packType: target.type,
+                  lang: target.lang,
+                  sura: sura,
+                  ayah: r['start_ayah'] as int,
+                  endAyah: r['end_ayah'] as int,
+                  text: r['text'] as String,
+                ),
+              );
+            }
+          case PackType.words:
+          case PackType.tajweed:
+          case PackType.topics:
+          case PackType.hadith:
+          case PackType.reference:
+          case PackType.unknown:
+            break;
+        }
+      } on Object {
+        // Skip pack on malformed FTS or unreadable file without crashing search.
+      } finally {
+        db?.dispose();
+      }
+    }
+
+    sw.stop();
+    if (req.offset >= collected.length) {
+      return SearchPageResult(
+        items: const <SearchResultItem>[],
+        hasMore: false,
+        elapsedMs: sw.elapsedMilliseconds,
+      );
+    }
+
+    final end = (req.offset + req.pageSize).clamp(0, collected.length);
+    final slice = collected.sublist(req.offset, end);
+    return SearchPageResult(
+      items: slice,
+      hasMore: collected.length > end,
+      elapsedMs: sw.elapsedMilliseconds,
+    );
+  }
+}

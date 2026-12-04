@@ -19,11 +19,15 @@
 - **Durum:** Tamamlandı ve CI yeşil doğrulandı (22/22 test yeşil).
 
 ## ADIM 6 — Çoklu meal ve tefsir motoru
+- **Durum:** Tamamlandı ve CI yeşil doğrulandı (25/25 test yeşil).
+
+## ADIM 7 — Arama ve konu fihristi
 - **Durum:** Kod ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
 - **Tamamlananlar:**
-  - **Paralel kaynak gösterimi ve sürükle-bırak sıralama (`SourceManagerSheet` + `PackRegistry.updateSortOrders`):** Birden fazla meal ve tefsir aynı ayetin altında kullanıcı sırasına göre gösterilir; sıralama `user.db`'de kalıcı saklanır ve varsayılan meal seçilebilir.
-  - **Akordeon tefsir kartları ve tam ekran okuyucu (`TafsirAccordionCard` + `TafsirFullReaderScreen`):** Kısa mealler açık, tefsirler aralık etiketiyle (`2:1–5 için açıklama`) akordeon kart olarak sunulur; hacimli tefsirler tam ekran ekranda paragraf bazlı `ListView.builder` ile tembel kaydırılır ve tek dokunuşla ilgili ayete dönülür.
-  - **Karşılaştırma modu (`AyahCompareSheet`):** Seçili ayet için kurulu tüm mealler mütercim, sürüm ve lisans bilgileriyle alt alta gösterilir.
-  - **Dipnot ve çapraz referans önizleme (`InlineMarkupParser` + `RichMarkupText`):** `{{fn:ID}}` ve `[[s:a]]` / `[[s:a-b]]` işaretleri tıklanabilir hap rozetlere dönüşür; sayfadan ayrılmadan alt panelde önizlenir ve çapraz referanstan tek dokunuşla ilgili ayete gidilebilir.
-  - **Sure bilgi kartı (`SuraInfoSheet`):** Mekkî/Medenî, ayet sayısı, nüzul sırası ve paket sağlıyorsa ana temalar / sebeb-i nüzul / özet bilgileri dinamik okunur.
-  - **Testler (`test/multi_source_and_tafsir_test.dart`):** 3 meal + 2 hacimli tefsir paralel gösterimi, aralık eşleştirme (`start_ayah–end_ayah`), sürükle-bırak sıralama kalıcılığı, karşılaştırma modu, dipnot/çapraz referans ayrıştırma ve önizleme testleri eklendi.
+  - **FTS5 Tam Metin Arama Motoru (`SearchEngine`):** `Isolate.run` içinde çalışarak Arapça (`ayahs_fts`), meal (`verses_fts`) ve tefsir (`blocks_fts`) paketlerinde `TextNormalizer` kurallarıyla (hareke/hemze ve Türkçe İ/ı/â duyarsız) sayfalanmış arama yapar.
+  - **Kapsam Filtreleri ve Gruplama (`SearchScreen`, `SearchController`):** Kaynak türü (Kur'an / Meal / Tefsir), belirli sure, Mekkî/Medenî filtreleri ve Düz liste / Sureye göre / Kaynağa göre gruplama eklendi.
+  - **Vurgulanmış Eşleşme Parçaları (`HighlightedSnippet`):** Normalize-duyarlı eşleşme vurgulaması ile gösterilen metni bozmadan eşleşen kelimeler vurgulanır.
+  - **Doğrudan Ayet / Sure Gidişi (`SearchEngine.resolveDirectJumps`):** `"2:255"`, `"2 255"`, sure numarası ve sure adı eşleşmelerinde anlık geçiş kartı çıkar.
+  - **Son Aramalar ve Kayıtlı Aramalar (`SearchRepository`):** `user.db` içindeki `recent_searches` ve `saved_searches` tabloları tam bağlandı.
+  - **Konu Fihristi (`TopicsIndexView`, `PackReader`):** Kurulu `topics` paketlerinde `parent_id` hiyerarşisi, ekmek kırıntısı (breadcrumb) gezinmesi, konu FTS5 araması ve ilgili ayet aralıklarına tek dokunuşla geçiş eklendi.
+  - **Testler (`test/search_and_topics_test.dart`):** Normalizasyon uyumu, kapsam filtreleri, sayfalama, 1.000+ ayetlik sentetik pakette `Isolate.run` hız testi, son/kayıtlı aramalar, hiyerarşik konu fihristi ve `SearchScreen` widget testi eklendi.

@@ -337,3 +337,38 @@ class TafsirBlock {
   final String text;
   final String textNorm;
 }
+
+@immutable
+class TopicRecord {
+  const TopicRecord({
+    required this.id,
+    required this.title,
+    required this.titleNorm,
+    this.parentId,
+    this.description,
+  });
+
+  final String id;
+  final String? parentId;
+  final String title;
+  final String titleNorm;
+  final String? description;
+}
+
+@immutable
+class TopicAyahRange {
+  const TopicAyahRange({
+    required this.topicId,
+    required this.sura,
+    required this.startAyah,
+    required this.endAyah,
+  });
+
+  final String topicId;
+  final int sura;
+  final int startAyah;
+  final int endAyah;
+
+  String get referenceLabel =>
+      startAyah == endAyah ? '$sura:$startAyah' : '$sura:$startAyah-$endAyah';
+}
