@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:minevraquran/core/l10n/generated/app_localizations.dart';
 import 'package:minevraquran/core/platform/reader_platform_services.dart';
 import 'package:minevraquran/core/theme/app_theme.dart';
+import 'package:minevraquran/data/packs/pack_models.dart';
 import 'package:minevraquran/data/packs/pack_registry.dart';
 import 'package:minevraquran/data/user_db/memorization_repository.dart';
 import 'package:minevraquran/data/user_db/user_database.dart';
@@ -273,14 +274,41 @@ void main() {
       final fixedNow = DateTime.utc(2026, 12, 4, 10, 0);
 
       try {
+        final nowMs = fixedNow.millisecondsSinceEpoch;
         registry.registerPack(
-          filePath: 'test/fixtures/packs/test_quran.sqlite',
-          sha256: 'sha-q',
+          InstalledPack(
+            packId: 'test-quran-ar',
+            type: PackType.quran,
+            lang: 'ar',
+            title: 'Test Quran',
+            version: '1.0.0',
+            schemaVersion: 1,
+            filePath: 'test/fixtures/packs/test_quran.sqlite',
+            sizeBytes: 1024,
+            sha256: 'sha-q',
+            license: 'CC0-1.0',
+            source: 'synthetic',
+            installedAt: nowMs,
+            updatedAt: nowMs,
+          ),
         );
         final wordsPath = _createSyntheticWordsPack(tempDir);
         registry.registerPack(
-          filePath: wordsPath,
-          sha256: 'sha-w',
+          InstalledPack(
+            packId: 'syn-words-mem-tr',
+            type: PackType.words,
+            lang: 'tr',
+            title: 'Sentetik Ezber Kelime Paketi',
+            version: '1.0.0',
+            schemaVersion: 1,
+            filePath: wordsPath,
+            sizeBytes: 1024,
+            sha256: 'sha-w',
+            license: 'CC0-1.0',
+            source: 'synthetic',
+            installedAt: nowMs,
+            updatedAt: nowMs,
+          ),
         );
 
         final memRepo = MemorizationRepository(userDb.db);

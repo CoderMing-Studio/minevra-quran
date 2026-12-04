@@ -228,15 +228,12 @@ class _MemorizeScreenState extends ConsumerState<MemorizeScreen> {
         ],
       ),
       body: !state.hasQuranPack
-          ? AppEmptyState(
+          ? EmptyStateView(
               icon: Icons.psychology_alt_outlined,
               title: l10n.memorizeTitle,
               message: l10n.readerNoPackMessage,
-              action: PrimaryPillButton(
-                label: l10n.readerGoToLibrary,
-                icon: Icons.collections_bookmark_outlined,
-                onPressed: () => context.go('/library'),
-              ),
+              actionLabel: l10n.readerGoToLibrary,
+              onAction: () => context.go('/library'),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -249,7 +246,7 @@ class _MemorizeScreenState extends ConsumerState<MemorizeScreen> {
                         label: l10n.memorizeTabPractice,
                         count: state.dueEntries.length,
                         selected: _tab == _MemorizeTab.practice,
-                        onSelected: () =>
+                        onTap: () =>
                             setState(() => _tab = _MemorizeTab.practice),
                       ),
                       const SizedBox(width: 8),
@@ -257,7 +254,7 @@ class _MemorizeScreenState extends ConsumerState<MemorizeScreen> {
                         label: l10n.memorizeTabQueue,
                         count: state.queueEntries.length,
                         selected: _tab == _MemorizeTab.queue,
-                        onSelected: () =>
+                        onTap: () =>
                             setState(() => _tab = _MemorizeTab.queue),
                       ),
                       const SizedBox(width: 8),
@@ -265,7 +262,7 @@ class _MemorizeScreenState extends ConsumerState<MemorizeScreen> {
                         label: l10n.memorizeTabMemorized,
                         count: state.memorizedEntries.length,
                         selected: _tab == _MemorizeTab.memorized,
-                        onSelected: () =>
+                        onTap: () =>
                             setState(() => _tab = _MemorizeTab.memorized),
                       ),
                     ],
@@ -442,7 +439,6 @@ class _PracticeTabView extends ConsumerWidget {
                   if (isMemorized)
                     TagPill(
                       label: l10n.memorizeMemorizedBadge,
-                      selected: true,
                     )
                   else
                     Text(
@@ -1021,7 +1017,6 @@ class _MemorizedTabView extends ConsumerWidget {
                     TagPill(
                       label:
                           '${l10n.memorizeBoxLabel} $box: ${summary.boxCounts[box] ?? 0}',
-                      selected: (summary.boxCounts[box] ?? 0) > 0,
                     ),
                 ],
               ),
@@ -1101,7 +1096,6 @@ class _MemorizationEntryTile extends StatelessWidget {
         children: <Widget>[
           TagPill(
             label: '${l10n.memorizeBoxLabel} ${entry.box}',
-            selected: due,
           ),
           const SizedBox(width: 10),
           Expanded(

@@ -195,9 +195,9 @@ class MemorizeController extends Notifier<MemorizeState> {
     final summary = repo?.getSummary(now: now) ?? MemorizationSummary.empty;
 
     final quranPacks =
-        registry?.getEnabledPacksByType(PackType.quran) ?? const <InstalledPack>[];
+        registry?.listByType(PackType.quran) ?? const <InstalledPack>[];
     final wordsPacks =
-        registry?.getEnabledPacksByType(PackType.words) ?? const <InstalledPack>[];
+        registry?.listByType(PackType.words) ?? const <InstalledPack>[];
     final hasQuranPack = quranPacks.isNotEmpty;
     final hasWordsPack = wordsPacks.isNotEmpty;
 
