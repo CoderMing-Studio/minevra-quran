@@ -91,21 +91,28 @@ void main() {
       if (req.uri.path == '/pack.sqlite.gz') {
         final range = req.headers.value(HttpHeaders.rangeHeader);
         if (range == null) {
-          // First attempt: send partial chunk then simulate network drop.
+          // First attempt: detach raw socket before writing headers, send half body, then close.
           final half = gzBytes.length ~/ 2;
-          req.response.statusCode = HttpStatus.ok;
-          req.response.bufferOutput = false;
-          req.response.contentLength = gzBytes.length;
-          req.response.add(gzBytes.sublist(0, half));
-          await req.response.flush();
           final socket = await req.response.detachSocket(writeHeaders: false);
+          socket.add(
+            utf8.encode(
+              'HTTP/1.1 200 OK\r\n'
+              'Content-Length: ${gzBytes.length}\r\n'
+              'Connection: close\r\n'
+              '\r\n',
+            ),
+          );
+          socket.add(gzBytes.sublist(0, half));
+          await socket.flush();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
           await socket.close();
           return;
         }
 
         // Second attempt: honor Range header and send remaining bytes.
         seenRangeHeader = range;
-        final start = int.parse(range.replaceFirst('bytes=', '').replaceFirst('-', ''));
+        final start =
+            int.parse(range.replaceFirst('bytes=', '').replaceFirst('-', ''));
         final slice = gzBytes.sublist(start);
         req.response.statusCode = HttpStatus.partialContent;
         req.response.contentLength = slice.length;
@@ -217,7 +224,8 @@ void main() {
         schemaVersion: 1,
         sizeBytes: 100,
         compressedSize: 29,
-        sha256: '0000000000000000000000000000000000000000000000000000000000000000',
+        sha256:
+            '0000000000000000000000000000000000000000000000000000000000000000',
         license: 'CC0-1.0',
         source: 'test',
         url: 'http://127.0.0.1:${server.port}/bad.sqlite.gz',
