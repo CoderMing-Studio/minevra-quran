@@ -90,6 +90,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Debug Android plugin versions
+        run: |
+          echo "=== LOCKFILE ==="
+          grep -A 8 -E '^  (file_picker|flutter_plugin_android_lifecycle):' pubspec.lock || true
+
+          echo "=== DEPENDENCIES ==="
+          flutter pub deps --style=compact | grep -E 'file_picker|flutter_plugin_android_lifecycle' || true
+
       - name: Run static analysis and tests
         run: |
           flutter analyze
