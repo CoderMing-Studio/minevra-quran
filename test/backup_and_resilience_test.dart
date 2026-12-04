@@ -307,7 +307,7 @@ void main() {
           packId: 'test-quran-ar',
           type: PackType.quran,
           lang: 'ar',
-          title: 'Sentetik Kur'an Paketi',
+          title: "Sentetik Kur'an Paketi",
           author: 'Test Kurumu',
           version: '1.0.0',
           schemaVersion: 1,

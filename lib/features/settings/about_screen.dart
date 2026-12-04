@@ -32,12 +32,12 @@ class AboutScreen extends ConsumerWidget {
               children: <Widget>[
                 Text(AppInfo.appName, style: typography.displaySerif),
                 const SizedBox(height: 6),
-                Wrap(
+                const Wrap(
                   spacing: 8,
                   runSpacing: 6,
                   children: <Widget>[
                     TagPill(label: 'v${AppInfo.appVersion}'),
-                    const TagPill(label: AppInfo.applicationId),
+                    TagPill(label: AppInfo.applicationId),
                   ],
                 ),
                 const SizedBox(height: 12),
