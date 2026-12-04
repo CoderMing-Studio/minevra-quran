@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "arabic": [
+    {
+      "input": "أَحمَد",
+      "expected": "احمد"
+    },
+    {
+      "input": "إِيمَان",
+      "expected": "ايمان"
+    },
+    {
+      "input": "آدَم",
+      "expected": "ادم"
+    },
+    {
+      "input": "ٱلْكِتَـٰبُ",
+      "expected": "الكتب"
+    },
+    {
+      "input": "مُوسَىٰ",
+      "expected": "موسي"
+    },
+    {
+      "input": "مُؤْمِن",
+      "expected": "مومن"
+    },
+    {
+      "input": "سُئِلَ",
+      "expected": "سيل"
+    },
+    {
+      "input": "  مَـــثَلاً   جَدِيداً  ",
+      "expected": "مثلا جديدا"
+    },
+    {
+      "input": "",
+      "expected": ""
+    }
+  ],
+  "turkish_strict": [
+    {
+      "input": "İSTANBUL",
+      "expected": "istanbul"
+    },
+    {
+      "input": "IŞIK",
+      "expected": "ışık"
+    },
+    {
+      "input": "HİKÂYE",
+      "expected": "hikaye"
+    },
+    {
+      "input": "SÜKÛN ve İLMÎ",
+      "expected": "sükun ve ilmi"
+    },
+    {
+      "input": "ÇIĞLIK ÖĞRENİM ŞÜKRAN",
+      "expected": "çığlık öğrenim şükran"
+    },
+    {
+      "input": "  KÂĞIT   KALEM  ",
+      "expected": "kağıt kalem"
+    },
+    {
+      "input": "",
+      "expected": ""
+    }
+  ],
+  "turkish_loose": [
+    {
+      "input": "İSTANBUL",
+      "expected": "istanbul"
+    },
+    {
+      "input": "IŞIK",
+      "expected": "isik"
+    },
+    {
+      "input": "HİKÂYE",
+      "expected": "hikaye"
+    },
+    {
+      "input": "SÜKÛN ve İLMÎ",
+      "expected": "sukun ve ilmi"
+    },
+    {
+      "input": "ÇIĞLIK ÖĞRENİM ŞÜKRAN",
+      "expected": "ciglik ogrenim sukran"
+    },
+    {
+      "input": "KÂĞIT",
+      "expected": "kagit"
+    },
+    {
+      "input": "",
+      "expected": ""
+    }
+  ]
+}

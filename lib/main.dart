@@ -5,10 +5,23 @@ import 'core/app_info.dart';
 import 'core/l10n/generated/app_localizations.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'data/user_db/user_database.dart';
+import 'data/user_db/user_settings_repository.dart';
 import 'features/settings/app_settings_state.dart';
 
-void main() {
-  runApp(const ProviderScope(child: KuranApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final userDb = await UserDatabase.openDefault();
+  final settingsRepo = UserSettingsRepository(userDb.db);
+
+  runApp(
+    ProviderScope(
+      overrides: <Override>[
+        userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
+      ],
+      child: const KuranApp(),
+    ),
+  );
 }
 
 class KuranApp extends ConsumerWidget {

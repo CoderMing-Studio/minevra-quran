@@ -14,6 +14,10 @@ dependencies:
   flutter_riverpod: ^2.6.1
   go_router: ^14.6.2
   intl: any
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  sqlite3: ^2.7.5
+  sqlite3_flutter_libs: ^0.5.28
 
 dev_dependencies:
   flutter_lints: ^5.0.0
@@ -23,6 +27,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - lib/data/user_db/migrations/
   # Add .ttf files under assets/fonts/ (see assets/fonts/README.md) and uncomment:
   # fonts:
   #   - family: AmiriQuran

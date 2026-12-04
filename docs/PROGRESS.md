@@ -4,12 +4,14 @@
 - **Durum:** Tamamlandı ve CI yeşil doğrulandı (`applicationId: com.coderming.minevraquran`, paket adı: `minevraquran`).
 
 ## ADIM 1 — Tasarım sistemi ve uygulama kabuğu
-- **Durum:** Kod ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
+- **Durum:** Tamamlandı (`AppColors`, `AppTypography`, `AppMotion`, ortak bileşenler, 5 sekmeli `go_router` kabuğu, TR/EN/AR ARB + RTL, Ayarlar ekranı).
+
+## ADIM 2 — Veri katmanı: user.db, paket formatı, normalizasyon
+- **Durum:** Kod, şema, belgeler, uydurma test paketleri ve birim testleri hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
 - **Tamamlananlar:**
-  - `AppColors` (`ThemeExtension`) ile 4 tema (Kâğıt, Koyu, AMOLED, Sepya) + Sistem seçeneği ve `AppTypography` (Arapça, meal, tefsir, arayüz, `#etiket` stilleri) eklendi.
-  - `AppMotion` süre/eğri token'ları ve `fadeThroughPage` geçişi oluşturuldu; `MediaQuery.disableAnimations` ve "Hareketi azalt" ayarı bağlandı.
-  - Ortak bileşenler (`AppCard`, `TagPill`, `FilterCountChip`, `PrimaryPillButton`, `FloatingActionPill`, `AppBottomSheet`, `AppSkeleton`, `EmptyStateView`, `ErrorStateView`) yazıldı.
-  - `go_router` (`StatefulShellRoute.indexedStack`) ile 5 sekmeli alt gezinme kabuğu (Bugün · Kur'an · Ara · Kütüphane · Ben) ve yer tutucu ekranlar eklendi.
-  - TR, EN, AR ARB yerelleştirme dosyaları (`l10n.yaml`, tam AR RTL desteği) eklendi.
-  - Riverpod ile geçici bellekte çalışan Ayarlar ekranı (tema, dil, hareketi azalt) eklendi.
-  - Kabuk, tema, RTL ve ortak bileşen widget testleri (`test/widget_test.dart`, `test/shared_widgets_test.dart`) eklendi.
+  - `lib/data/user_db/migrations/001_init.sql` ile tüm kullanıcı tabloları ve indeksleri oluşturuldu.
+  - `UserDbMigrator` (`PRAGMA user_version`, otomatik `user.db.bak-<eskiSürüm>` yedeği, hata anında geri yükleme) ve `UserDatabase` / `UserSettingsRepository` eklendi; `appSettingsProvider` gerçek `user.db`'ye bağlandı.
+  - `docs/PACK_SPEC.md` (8 paket türü, ortak `meta`, FTS5, `text_sha256`, çapraz referans/dipnot işaretlemesi) ve `docs/NORMALIZATION.md` yazıldı.
+  - `lib/core/utils/normalize.dart` (Arapça + Türkçe sıkı/gevşek) ve `test/fixtures/normalize_cases.json` golden test vektörleri eklendi.
+  - `PackRegistry` ve salt-okunur `PackReader` (`quran`, `translation`, `tafsir` sorguları + aralık bazlı tefsir + FTS5 + desteklenmeyen şema koruması) yazıldı.
+  - `test/fixtures/packs/` altında 1.4-B'ye uygun uydurma SQLite paketleri (`test_quran.sqlite`, `test_translation_tr.sqlite`, `test_tafsir_tr.sqlite`) ve migration/normalizasyon/paket testleri eklendi.
