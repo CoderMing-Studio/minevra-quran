@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/packs/pack_models.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../study/highlight_palette.dart';
 import '../arabic_display_formatter.dart';
 import '../ayah_action_handlers.dart';
 import '../reader_state.dart';
@@ -41,6 +42,7 @@ class VerseStreamView extends StatefulWidget {
     required this.onTapCrossRef,
     required this.onOpenFullTafsir,
     this.onTapWord,
+    this.highlightColorsByAyah = const <String, String>{},
   });
 
   final ReaderState state;
@@ -52,6 +54,7 @@ class VerseStreamView extends StatefulWidget {
   final CrossRefTapCallback onTapCrossRef;
   final OpenFullTafsirCallback onOpenFullTafsir;
   final ValueChanged<WordRecord>? onTapWord;
+  final Map<String, String> highlightColorsByAyah;
 
   @override
   State<VerseStreamView> createState() => _VerseStreamViewState();
@@ -159,6 +162,8 @@ class _VerseStreamViewState extends State<VerseStreamView> {
                   onTapCrossRef: widget.onTapCrossRef,
                   onOpenFullTafsir: widget.onOpenFullTafsir,
                   onTapWord: widget.onTapWord,
+                  highlightColorKey:
+                      widget.highlightColorsByAyah['${ayah.sura}:${ayah.ayah}'],
                 ),
               );
             },
@@ -315,6 +320,7 @@ class _AyahStreamCard extends StatelessWidget {
     required this.onTapCrossRef,
     required this.onOpenFullTafsir,
     this.onTapWord,
+    this.highlightColorKey,
   });
 
   final AyahRecord ayah;
@@ -328,6 +334,7 @@ class _AyahStreamCard extends StatelessWidget {
   final CrossRefTapCallback onTapCrossRef;
   final OpenFullTafsirCallback onOpenFullTafsir;
   final ValueChanged<WordRecord>? onTapWord;
+  final String? highlightColorKey;
 
   @override
   Widget build(BuildContext context) {
@@ -348,7 +355,12 @@ class _AyahStreamCard extends StatelessWidget {
 
     return RepaintBoundary(
       child: Material(
-        color: isSelected ? colors.surfaceAlt : colors.surface,
+        color: highlightColorKey != null
+            ? HighlightPalette.backgroundFor(
+                highlightColorKey!,
+                brightness: Theme.of(context).brightness,
+              )
+            : (isSelected ? colors.surfaceAlt : colors.surface),
         borderRadius: radius,
         child: InkWell(
           onTap: onTap,

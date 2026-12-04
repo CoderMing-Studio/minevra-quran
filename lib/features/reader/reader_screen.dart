@@ -13,6 +13,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../data/packs/pack_models.dart';
 import '../../shared/widgets/widgets.dart';
+import '../study/study_state.dart';
+import '../study/widgets/highlight_picker_sheet.dart';
+import '../study/widgets/note_editor_sheet.dart';
+import '../study/widgets/quote_card_sheet.dart';
 import 'arabic_display_formatter.dart';
 import 'ayah_action_handlers.dart';
 import 'reader_state.dart';
@@ -284,6 +288,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               fnId,
             ),
             onTapCrossRef: _openCrossRefPreview,
+            onAddNote: () {
+              final l10n = AppLocalizations.of(context);
+              unawaited(
+                showAppBottomSheet<void>(
+                  context: context,
+                  title: '${l10n.studyNoteTitle} (${pack.title})',
+                  builder: (BuildContext sheetContext) => NoteEditorSheet(
+                    sura: originSura,
+                    startAyah: block.startAyah,
+                    endAyah: block.endAyah,
+                    sourcePackId: pack.packId,
+                    tafsirBlockId: block.id,
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -339,11 +359,74 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   Future<void> _shareSelectedAyah(AyahRef ayahRef) async {
+    final l10n = AppLocalizations.of(context);
     final langCode = Localizations.localeOf(context).languageCode;
-    final text = ref
-        .read(readerProvider.notifier)
-        .buildShareText(ayahRef, languageCode: langCode);
-    await ref.read(ayahShareServiceProvider).shareText(text);
+    final state = ref.read(readerProvider);
+    final ctrl = ref.read(readerProvider.notifier);
+    final cleanText = ctrl.buildShareText(ayahRef, languageCode: langCode);
+
+    AyahRecord? ayah;
+    for (final a in state.currentSuraAyahs) {
+      if (a.sura == ayahRef.sura && a.ayah == ayahRef.ayah) {
+        ayah = a;
+        break;
+      }
+    }
+    if (ayah == null) {
+      await ref.read(ayahShareServiceProvider).shareText(cleanText);
+      return;
+    }
+
+    final arabicText = ArabicDisplayFormatter.formatAyahText(
+      ayah: ayah,
+      script: state.display.script,
+      showHarakat: state.display.showHarakat,
+      showPauseMarks: state.display.showPauseMarks,
+    );
+    final translations = <String>[
+      for (final pack in state.orderedSelectedTranslations)
+        if (state.currentSuraTranslations[pack.packId]?[ayah.ayah] != null)
+          state.currentSuraTranslations[pack.packId]![ayah.ayah]!.text,
+    ];
+    final suraName =
+        state.currentSuraInfo?.localizedName(langCode) ?? '${ayah.sura}';
+    final referenceText = '$suraName ${ayah.sura}:${ayah.ayah}';
+
+    await showAppBottomSheet<void>(
+      context: context,
+      title: l10n.studyQuoteCardTitle,
+      builder: (BuildContext sheetContext) => QuoteCardSheet(
+        arabicText: arabicText,
+        translationTexts: translations,
+        referenceText: referenceText,
+        cleanShareText: cleanText,
+        fontFamily: state.display.fontFamily.fontFamilyName,
+        shareService: ref.read(ayahShareServiceProvider),
+      ),
+    );
+  }
+
+  void _openHighlightSheet(AyahRef ayahRef) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.read(readerProvider);
+    String? trPackId;
+    String? trText;
+    if (state.orderedSelectedTranslations.isNotEmpty) {
+      trPackId = state.orderedSelectedTranslations.first.packId;
+      trText = state.currentSuraTranslations[trPackId]?[ayahRef.ayah]?.text;
+    }
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: '${l10n.actionHighlight} (${ayahRef.key})',
+        builder: (BuildContext sheetContext) => HighlightPickerSheet(
+          sura: ayahRef.sura,
+          ayah: ayahRef.ayah,
+          translationPackId: trPackId,
+          translationText: trText,
+        ),
+      ),
+    );
   }
 
   void _toggleBookmark(AyahRef ayahRef) {
@@ -356,6 +439,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ayahRef,
           title: '$suraTitle ${ayahRef.sura}:${ayahRef.ayah}',
         );
+    ref.read(studyProvider.notifier).refresh();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -371,6 +455,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final colors = context.colors;
     final typography = context.typography;
     final state = ref.watch(readerProvider);
+    final studyState = ref.watch(studyProvider);
     final controller = ref.read(readerProvider.notifier);
     final langCode = Localizations.localeOf(context).languageCode;
 
@@ -500,6 +585,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onTapCrossRef: _openCrossRefPreview,
                       onOpenFullTafsir: _openFullTafsir,
                       onTapWord: _openWordAnalysis,
+                      highlightColorsByAyah: <String, String>{
+                        for (final e in studyState.ayahHighlights.entries)
+                          e.key: e.value.color,
+                      },
                     )
                   : MushafPageView(
                       state: state,
@@ -604,6 +693,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                                   .read(ayahTagActionHandlerProvider)
                                   .openTagsForAyah(context, selectedAyah),
                             ),
+                          ),
+                          FloatingPillAction(
+                            icon: Icons.border_color_outlined,
+                            label: l10n.actionHighlight,
+                            onPressed: () => _openHighlightSheet(selectedAyah),
                           ),
                         ],
                       ),

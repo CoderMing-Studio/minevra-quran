@@ -10,7 +10,9 @@ import 'core/theme/app_theme.dart';
 import 'data/user_db/user_database.dart';
 import 'data/user_db/user_settings_repository.dart';
 import 'features/library/library_state.dart';
+import 'features/reader/ayah_action_handlers.dart';
 import 'features/settings/app_settings_state.dart';
+import 'features/study/study_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +27,12 @@ Future<void> main() async {
         userDatabaseProvider.overrideWithValue(userDb),
         packsRootDirProvider.overrideWithValue(packsRoot),
         userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
+        ayahNoteActionHandlerProvider.overrideWithValue(
+          const StudyAyahNoteActionHandler(),
+        ),
+        ayahTagActionHandlerProvider.overrideWithValue(
+          const StudyAyahTagActionHandler(),
+        ),
       ],
       child: const QuranApp(),
     ),

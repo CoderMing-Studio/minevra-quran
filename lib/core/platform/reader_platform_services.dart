@@ -23,9 +23,15 @@ class WakelockKeepScreenOnService implements KeepScreenOnService {
   }
 }
 
-/// Platform abstraction for sharing ayah text with other apps.
+/// Platform abstraction for sharing ayah text, quote card images, or exported files.
 abstract class AyahShareService {
   Future<void> shareText(String text, {String? subject});
+
+  Future<void> shareFile(
+    String filePath, {
+    String? text,
+    String? subject,
+  });
 }
 
 class SharePlusAyahShareService implements AyahShareService {
@@ -35,6 +41,25 @@ class SharePlusAyahShareService implements AyahShareService {
   Future<void> shareText(String text, {String? subject}) async {
     try {
       await Share.share(text, subject: subject);
+    } on MissingPluginException {
+      // Safe no-op in headless widget tests.
+    } on PlatformException {
+      // Ignore transient platform channel errors.
+    }
+  }
+
+  @override
+  Future<void> shareFile(
+    String filePath, {
+    String? text,
+    String? subject,
+  }) async {
+    try {
+      await Share.shareXFiles(
+        <XFile>[XFile(filePath)],
+        text: text,
+        subject: subject,
+      );
     } on MissingPluginException {
       // Safe no-op in headless widget tests.
     } on PlatformException {

@@ -32,10 +32,20 @@ class _FakeKeepScreenOnService implements KeepScreenOnService {
 
 class _FakeShareService implements AyahShareService {
   String? lastSharedText;
+  String? lastSharedFile;
 
   @override
   Future<void> shareText(String text, {String? subject}) async {
     lastSharedText = text;
+  }
+
+  @override
+  Future<void> shareFile(
+    String filePath, {
+    String? text,
+    String? subject,
+  }) async {
+    lastSharedFile = filePath;
   }
 }
 

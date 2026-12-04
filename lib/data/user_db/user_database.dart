@@ -25,6 +25,11 @@ class UserDatabase {
       name: '001_init.sql',
       assetPath: 'lib/data/user_db/migrations/001_init.sql',
     ),
+    (
+      version: 2,
+      name: '002_study_workspace.sql',
+      assetPath: 'lib/data/user_db/migrations/002_study_workspace.sql',
+    ),
   ];
 
   /// Opens `user.db` under the platform Application Support directory.

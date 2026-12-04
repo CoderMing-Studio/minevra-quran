@@ -25,11 +25,17 @@
 - **Durum:** Tamamlandı ve CI yeşil doğrulandı.
 
 ## ADIM 8 — Kelime kelime analiz, kök ve Arapça öğrenme
+- **Durum:** Tamamlandı ve CI yeşil doğrulandı (32/32 test yeşil).
+
+## ADIM 9 — Kişisel çalışma alanı
 - **Durum:** Kod ve testler hazır; Termux üzerinden push edilip CI ile doğrulanması bekleniyor.
 - **Tamamlananlar:**
-  - **`words` Paketi ve Satır Altı Katman (`PackReader`, `VerseStreamView`):** `words` paketi kuruluysa ayet altında kelime kelime anlam çipleri ve açılıp kapanabilen latinize okunuş (transkripsiyon) katmanı gösterilir; paket yoksa özellik tamamen gizlenir.
-  - **Kelime Analiz Paneli (`WordAnalysisSheet`):** Kelimeye dokununca kök, tür, lemma, bağlama göre anlam, fiil çekimi, zamir/ek, sarf-nahiv ve irab alanları yalnızca pakette doluysa gösterilir (boş kutu yok).
-  - **Kök (Cezir) Geçişleri (`RootOccurrencesSheet`):** Köke dokununca Kur'an genelindeki tüm geçişler türev/lemma bazında gruplanarak listelenir ve tek dokunuşla ilgili ayete gidilir.
-  - **Tecvid Renklendirme (`TajweedPalette`, `TajweedText`, `TajweedLegendSheet`):** `tajweed` paketi kuruluysa kural aralıklarına göre açık/koyu tema uyumlu renklendirme ve renk açıklaması paneli sunulur; paket yoksa seçenek gizlenir.
-  - **Arama Entegrasyonu (`SearchEngine`, `SearchScreen`):** `words` paketi kuruluysa kök (cezir) ve kelime/anlam araması `Isolate.run` arama motoruna entegre edildi.
-  - **Testler (`test/words_root_and_tajweed_test.dart`):** Kelime analizi (yalnızca dolu alanların gösterimi), kök geçişleri gruplaması, tecvid renklendirme ve kök araması testleri eklendi.
+  - **Artımlı Migration (`002_study_workspace.sql`):** Mevcut `v1` verilerini koruyarak `notes` tablosuna tefsir bağlantısı (`source_pack_id`, `tafsir_block_id`), aralık bazlı `passage_highlights` ve `favorites` tabloları eklendi (`PRAGMA user_version = 2`).
+  - **Markdown Notlar (`NoteEditorSheet`, `SimpleMarkdownView`):** Ayet veya tefsir bölümüne bağlı Markdown notları, canlı Düzenle/Önizle geçişiyle `user.db`'ye kaydedilir.
+  - **Esnek Etiketler ve Koleksiyonlar (`AyahTagPickerSheet`, `StudyRepository`):** Klasör zorunluluğu olmadan çoklu `#etiket`, etikete göre filtreleme ve isteğe bağlı ayet koleksiyonları eklendi.
+  - **Metin Vurgulama (`HighlightPickerSheet`, `HighlightPalette`):** Tema uyumlu renklerle hem ayet hem de meal/tefsir pasaj vurguları eklendi.
+  - **İsimlendirilebilir Yer İmleri ve Favoriler:** Çoklu adlandırılmış yer imi ve favori yönetimi eklendi.
+  - **Alıntı ve Görsel Kart Paylaşımı (`QuoteCardSheet`):** Temiz metin kopyalama/paylaşım ve seçilebilir temalı `RepaintBoundary` → PNG görsel kart paylaşımı eklendi.
+  - **Dışa Aktarma:** Tüm notlar, vurgular, etiketli ayetler, yer imleri, favoriler ve koleksiyonlar yeniden okunabilir JSON veya Markdown olarak dışa aktarılır.
+  - **İstatistikler, Seri (Streak) ve Grafik (`MeScreen`, `ReadingStatsBarChart`):** Günlük/7 günlük/30 günlük okunan ayet, sayfa/cüz özeti, seri (streak) ve özel çizim (`CustomPainter`) 7 günlük çubuk grafik eklendi.
+  - **Testler (`test/study_workspace_test.dart`, `test/user_db_migration_test.dart`):** Kapanıp açılmada not/etiket/vurgu kalıcılığı, JSON/Markdown dışa aktarma doğruluğu, seri/istatistik hesabı ve `MeScreen` widget testleri eklendi.

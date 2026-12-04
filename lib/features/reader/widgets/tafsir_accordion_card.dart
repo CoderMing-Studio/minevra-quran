@@ -178,6 +178,7 @@ class TafsirFullReaderScreen extends StatelessWidget {
     this.onReturnToAyah,
     this.onTapFootnote,
     this.onTapCrossRef,
+    this.onAddNote,
   });
 
   final InstalledPack pack;
@@ -187,6 +188,7 @@ class TafsirFullReaderScreen extends StatelessWidget {
   final VoidCallback? onReturnToAyah;
   final FootnoteTapCallback? onTapFootnote;
   final CrossRefTapCallback? onTapCrossRef;
+  final VoidCallback? onAddNote;
 
   @override
   Widget build(BuildContext context) {
@@ -213,6 +215,12 @@ class TafsirFullReaderScreen extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         actions: <Widget>[
+          if (onAddNote != null)
+            IconButton(
+              tooltip: l10n.actionNote,
+              icon: const Icon(Icons.edit_note_rounded),
+              onPressed: onAddNote,
+            ),
           TextButton.icon(
             onPressed: () {
               Navigator.of(context).pop();
