@@ -195,9 +195,7 @@ class TafsirFullReaderScreen extends StatelessWidget {
     final typography = context.typography;
 
     final paragraphs = block.text
-        .split(RegExp(r'
-\s*
-'))
+        .split(RegExp(r'\n\s*\n'))
         .map((String p) => p.trim())
         .where((String p) => p.isNotEmpty)
         .toList(growable: false);

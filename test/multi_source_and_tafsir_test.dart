@@ -385,9 +385,7 @@ void main() {
       final longBody = List<String>.generate(
         25,
         (int i) => 'Paragraf ${i + 1}: Hacimli sentetik tefsir açıklaması.',
-      ).join('
-
-');
+      ).join('\n\n');
       final tf1 = _createSyntheticTafsirPack(
         tempDir,
         packId: 'tf-1',
