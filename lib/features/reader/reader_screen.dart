@@ -11,17 +11,24 @@ import '../../core/platform/reader_platform_services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../data/packs/pack_models.dart';
 import '../../shared/widgets/widgets.dart';
+import 'arabic_display_formatter.dart';
 import 'ayah_action_handlers.dart';
 import 'reader_state.dart';
+import 'widgets/ayah_compare_sheet.dart';
 import 'widgets/mushaf_page_view.dart';
 import 'widgets/quick_jump_sheet.dart';
 import 'widgets/reader_settings_sheet.dart';
 import 'widgets/reading_tracks_sheet.dart';
+import 'widgets/source_manager_sheet.dart';
+import 'widgets/sura_info_sheet.dart';
+import 'widgets/tafsir_accordion_card.dart';
 import 'widgets/verse_stream_view.dart';
 
 /// Core Quran reading screen supporting Verse Stream and RTL Mushaf modes,
-/// Focus (Zen) mode, quick jump, multi-track hatim, and floating ayah actions.
+/// parallel translations & range-matched tafsirs, Focus (Zen) mode, quick jump,
+/// multi-track hatim, comparison mode, and floating ayah actions.
 class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({super.key});
 
@@ -60,6 +67,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
   }
 
+  void _openSourceManager() {
+    final l10n = AppLocalizations.of(context);
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: l10n.sourcesManagerTitle,
+        builder: (BuildContext sheetContext) => const SourceManagerSheet(),
+      ),
+    );
+  }
+
   void _openReaderSettings() {
     final l10n = AppLocalizations.of(context);
     unawaited(
@@ -78,6 +96,193 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         context: context,
         title: l10n.readerTracksTitle,
         builder: (BuildContext sheetContext) => const ReadingTracksSheet(),
+      ),
+    );
+  }
+
+  void _openSuraInfo(SuraInfo sura) {
+    final l10n = AppLocalizations.of(context);
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: l10n.suraInfoTitle,
+        builder: (BuildContext sheetContext) => SuraInfoSheet(sura: sura),
+      ),
+    );
+  }
+
+  void _openFootnotePreview(
+    String packId,
+    int sura,
+    int ayah,
+    String footnoteId,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final typography = context.typography;
+    final colors = context.colors;
+    final fn = ref.read(readerProvider.notifier).resolveFootnote(
+          packId: packId,
+          sura: sura,
+          ayah: ayah,
+          footnoteId: footnoteId,
+        );
+
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: '${l10n.footnoteTitle} ($footnoteId)',
+        builder: (BuildContext sheetContext) => Text(
+          fn?.text ?? l10n.footnoteNotFound,
+          style: typography.translation.copyWith(color: colors.text),
+        ),
+      ),
+    );
+  }
+
+  void _openCrossRefPreview(int sura, int startAyah, int endAyah) {
+    final l10n = AppLocalizations.of(context);
+    final typography = context.typography;
+    final state = ref.read(readerProvider);
+    final controller = ref.read(readerProvider.notifier);
+    final previews = controller.loadCrossRefPreview(
+      sura: sura,
+      startAyah: startAyah,
+      endAyah: endAyah,
+    );
+    final rangeLabel =
+        startAyah == endAyah ? '$sura:$startAyah' : '$sura:$startAyah–$endAyah';
+
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: '${l10n.crossRefTitle} ($rangeLabel)',
+        builder: (BuildContext sheetContext) {
+          if (previews.isEmpty) {
+            return Text(l10n.crossRefNotFound, style: typography.uiBody);
+          }
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        for (final item in previews) ...<Widget>[
+                          Text(
+                            ArabicDisplayFormatter.formatAyahText(
+                              ayah: item.ayah,
+                              script: state.display.script,
+                              showHarakat: state.display.showHarakat,
+                              showPauseMarks: state.display.showPauseMarks,
+                            ),
+                            textDirection: TextDirection.rtl,
+                            textAlign: TextAlign.right,
+                            style: typography.arabicQuran.copyWith(
+                              fontFamily:
+                                  state.display.fontFamily.fontFamilyName,
+                              fontSize: 22,
+                              height: 1.9,
+                            ),
+                          ),
+                          if (item.translationText != null) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(
+                              item.translationText!,
+                              style: typography.translation,
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                PrimaryPillButton(
+                  label: '${l10n.crossRefGoToAyah} $sura:$startAyah',
+                  icon: Icons.arrow_forward_rounded,
+                  expanded: true,
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    controller.goToAyah(sura, startAyah, recordProgress: true);
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openFullTafsir(
+    InstalledPack pack,
+    TafsirBlock block,
+    int originSura,
+    int originAyah,
+  ) {
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext routeContext) => TafsirFullReaderScreen(
+            pack: pack,
+            block: block,
+            originSura: originSura,
+            originAyah: originAyah,
+            onReturnToAyah: () {
+              ref
+                  .read(readerProvider.notifier)
+                  .goToAyah(originSura, originAyah);
+            },
+            onTapFootnote: (String fnId) => _openFootnotePreview(
+              pack.packId,
+              originSura,
+              originAyah,
+              fnId,
+            ),
+            onTapCrossRef: _openCrossRefPreview,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openCompareSheet(AyahRef ayahRef) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.read(readerProvider);
+    final controller = ref.read(readerProvider.notifier);
+    AyahRecord? ayah;
+    for (final a in state.currentSuraAyahs) {
+      if (a.sura == ayahRef.sura && a.ayah == ayahRef.ayah) {
+        ayah = a;
+        break;
+      }
+    }
+    if (ayah == null) return;
+    final entries =
+        controller.loadAllTranslationsForAyah(ayahRef.sura, ayahRef.ayah);
+
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        title: l10n.compareTitle,
+        builder: (BuildContext sheetContext) => AyahCompareSheet(
+          ayah: ayah!,
+          display: state.display,
+          entries: entries,
+          onTapFootnote: (String packId, String fnId) => _openFootnotePreview(
+            packId,
+            ayahRef.sura,
+            ayahRef.ayah,
+            fnId,
+          ),
+          onTapCrossRef: _openCrossRefPreview,
+        ),
       ),
     );
   }
@@ -193,6 +398,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ),
               actions: <Widget>[
                 IconButton(
+                  tooltip: l10n.sourcesManagerTitle,
+                  icon: const Icon(Icons.layers_outlined),
+                  onPressed: _openSourceManager,
+                ),
+                IconButton(
                   tooltip: state.mode == ReaderMode.stream
                       ? l10n.readerModeMushaf
                       : l10n.readerModeStream,
@@ -247,6 +457,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onSelectAyah: controller.selectAyah,
                       onNextSura: controller.goToNextSura,
                       onPreviousSura: controller.goToPreviousSura,
+                      onOpenSuraInfo: _openSuraInfo,
+                      onTapFootnote: _openFootnotePreview,
+                      onTapCrossRef: _openCrossRefPreview,
+                      onOpenFullTafsir: _openFullTafsir,
                     )
                   : MushafPageView(
                       state: state,
@@ -307,6 +521,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       scrollDirection: Axis.horizontal,
                       child: FloatingActionPill(
                         actions: <FloatingPillAction>[
+                          FloatingPillAction(
+                            icon: Icons.compare_arrows_rounded,
+                            label: l10n.actionCompare,
+                            onPressed: () => _openCompareSheet(selectedAyah),
+                          ),
                           FloatingPillAction(
                             icon: Icons.copy_rounded,
                             label: l10n.actionCopy,

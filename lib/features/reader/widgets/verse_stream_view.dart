@@ -9,8 +9,25 @@ import '../../../shared/widgets/widgets.dart';
 import '../arabic_display_formatter.dart';
 import '../ayah_action_handlers.dart';
 import '../reader_state.dart';
+import 'rich_markup_text.dart';
+import 'tafsir_accordion_card.dart';
 
-/// Lazy-loaded (`SliverList.builder`) verse-by-verse reader for the active sura.
+typedef AyahFootnoteCallback = void Function(
+  String packId,
+  int sura,
+  int ayah,
+  String footnoteId,
+);
+
+typedef OpenFullTafsirCallback = void Function(
+  InstalledPack pack,
+  TafsirBlock block,
+  int originSura,
+  int originAyah,
+);
+
+/// Lazy-loaded (`SliverList.builder`) verse-by-verse reader for the active sura,
+/// rendering parallel translations and range-matched tafsir accordion cards.
 class VerseStreamView extends StatefulWidget {
   const VerseStreamView({
     super.key,
@@ -18,12 +35,20 @@ class VerseStreamView extends StatefulWidget {
     required this.onSelectAyah,
     required this.onNextSura,
     required this.onPreviousSura,
+    required this.onOpenSuraInfo,
+    required this.onTapFootnote,
+    required this.onTapCrossRef,
+    required this.onOpenFullTafsir,
   });
 
   final ReaderState state;
   final ValueChanged<AyahRecord> onSelectAyah;
   final VoidCallback onNextSura;
   final VoidCallback onPreviousSura;
+  final ValueChanged<SuraInfo> onOpenSuraInfo;
+  final AyahFootnoteCallback onTapFootnote;
+  final CrossRefTapCallback onTapCrossRef;
+  final OpenFullTafsirCallback onOpenFullTafsir;
 
   @override
   State<VerseStreamView> createState() => _VerseStreamViewState();
@@ -59,10 +84,9 @@ class _VerseStreamViewState extends State<VerseStreamView> {
       _scrollController.jumpTo(0);
       return;
     }
-    // Lightweight estimated offset keeps long suras (e.g. 286 ayahs) smooth
-    // without forcing layout of every preceding sliver item.
-    final estimatedItemHeight =
-        120.0 + (widget.state.selectedTranslationIds.length * 46.0);
+    final estimatedItemHeight = 120.0 +
+        (widget.state.selectedTranslationIds.length * 52.0) +
+        (widget.state.selectedTafsirIds.length * 56.0);
     final rawOffset = idx * estimatedItemHeight;
     final maxExtent = _scrollController.position.maxScrollExtent;
     _scrollController.jumpTo(rawOffset.clamp(0.0, maxExtent));
@@ -83,11 +107,8 @@ class _VerseStreamViewState extends State<VerseStreamView> {
     final sura = state.currentSuraInfo;
     final langCode = Localizations.localeOf(context).languageCode;
 
-    final selectedTranslationPacks = state.installedTranslations
-        .where(
-          (InstalledPack p) => state.selectedTranslationIds.contains(p.packId),
-        )
-        .toList(growable: false);
+    final selectedTranslations = state.orderedSelectedTranslations;
+    final selectedTafsirs = state.orderedSelectedTafsirs;
 
     final suraIndex = state.suras.indexWhere(
       (SuraInfo s) => s.sura == state.currentSura,
@@ -107,6 +128,7 @@ class _VerseStreamViewState extends State<VerseStreamView> {
                 langCode: langCode,
                 bismillahText: sura.bismillahPre ? state.bismillahText : null,
                 fontFamily: state.display.fontFamily.fontFamilyName,
+                onTapInfo: () => widget.onOpenSuraInfo(sura),
               ),
             ),
           ),
@@ -124,12 +146,15 @@ class _VerseStreamViewState extends State<VerseStreamView> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _AyahStreamCard(
                   ayah: ayah,
-                  display: state.display,
-                  selectedTranslations: selectedTranslationPacks,
-                  translationsByPack: state.currentSuraTranslations,
+                  state: state,
+                  selectedTranslations: selectedTranslations,
+                  selectedTafsirs: selectedTafsirs,
                   isSelected: isSelected,
                   isBookmarked: isBookmarked,
                   onTap: () => widget.onSelectAyah(ayah),
+                  onTapFootnote: widget.onTapFootnote,
+                  onTapCrossRef: widget.onTapCrossRef,
+                  onOpenFullTafsir: widget.onOpenFullTafsir,
                 ),
               );
             },
@@ -195,12 +220,14 @@ class _SuraHeaderCard extends StatelessWidget {
     required this.sura,
     required this.langCode,
     required this.fontFamily,
+    required this.onTapInfo,
     this.bismillahText,
   });
 
   final SuraInfo sura;
   final String langCode;
   final String fontFamily;
+  final VoidCallback onTapInfo;
   final String? bismillahText;
 
   @override
@@ -214,6 +241,7 @@ class _SuraHeaderCard extends StatelessWidget {
 
     return AppCard(
       useAltSurface: true,
+      onTap: onTapInfo,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: Column(
         children: <Widget>[
@@ -234,9 +262,20 @@ class _SuraHeaderCard extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
-          Text(
-            '$placeLabel · ${sura.ayahCount} ${l10n.readerAyahUnit}',
-            style: typography.uiLabel.copyWith(color: colors.textMuted),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Text(
+                '$placeLabel · ${sura.ayahCount} ${l10n.readerAyahUnit} · #${sura.revelationOrder}',
+                style: typography.uiLabel.copyWith(color: colors.textMuted),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.info_outline_rounded,
+                size: 15,
+                color: colors.accent,
+              ),
+            ],
           ),
           if (bismillahText != null && bismillahText!.isNotEmpty) ...<Widget>[
             const SizedBox(height: 14),
@@ -262,27 +301,34 @@ class _SuraHeaderCard extends StatelessWidget {
 class _AyahStreamCard extends StatelessWidget {
   const _AyahStreamCard({
     required this.ayah,
-    required this.display,
+    required this.state,
     required this.selectedTranslations,
-    required this.translationsByPack,
+    required this.selectedTafsirs,
     required this.isSelected,
     required this.isBookmarked,
     required this.onTap,
+    required this.onTapFootnote,
+    required this.onTapCrossRef,
+    required this.onOpenFullTafsir,
   });
 
   final AyahRecord ayah;
-  final ReaderDisplaySettings display;
+  final ReaderState state;
   final List<InstalledPack> selectedTranslations;
-  final Map<String, Map<int, TranslationVerse>> translationsByPack;
+  final List<InstalledPack> selectedTafsirs;
   final bool isSelected;
   final bool isBookmarked;
   final VoidCallback onTap;
+  final AyahFootnoteCallback onTapFootnote;
+  final CrossRefTapCallback onTapCrossRef;
+  final OpenFullTafsirCallback onOpenFullTafsir;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final typography = context.typography;
+    final display = state.display;
     final radius = BorderRadius.circular(AppTheme.cardRadius);
 
     final arabicText = ArabicDisplayFormatter.formatAyahText(
@@ -380,31 +426,60 @@ class _AyahStreamCard extends StatelessWidget {
                   ),
                 ),
                 for (final pack in selectedTranslations)
-                  if (translationsByPack[pack.packId]?[ayah.ayah] != null)
+                  if (state.currentSuraTranslations[pack.packId]?[ayah.ayah] !=
+                      null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          if (selectedTranslations.length > 1)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
-                              child: Text(
-                                pack.title,
-                                style: typography.uiLabel.copyWith(
-                                  color: colors.accent,
-                                  fontSize: 11.5,
-                                ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              _translationHeader(pack),
+                              style: typography.uiLabel.copyWith(
+                                color: colors.accent,
+                                fontSize: 11.5,
                               ),
                             ),
-                          Text(
-                            translationsByPack[pack.packId]![ayah.ayah]!.text,
+                          ),
+                          RichMarkupText(
+                            text: state.currentSuraTranslations[pack.packId]![
+                                    ayah.ayah]!
+                                .text,
                             style: typography.translation.copyWith(
                               fontSize: display.translationFontSize,
                             ),
+                            onTapFootnote: (String fnId) => onTapFootnote(
+                              pack.packId,
+                              ayah.sura,
+                              ayah.ayah,
+                              fnId,
+                            ),
+                            onTapCrossRef: onTapCrossRef,
                           ),
                         ],
                       ),
+                    ),
+                for (final pack in selectedTafsirs)
+                  for (final block
+                      in state.tafsirBlocksForAyah(pack.packId, ayah.ayah))
+                    TafsirAccordionCard(
+                      pack: pack,
+                      block: block,
+                      onOpenFullReader: () => onOpenFullTafsir(
+                        pack,
+                        block,
+                        ayah.sura,
+                        ayah.ayah,
+                      ),
+                      onTapFootnote: (String fnId) => onTapFootnote(
+                        pack.packId,
+                        ayah.sura,
+                        ayah.ayah,
+                        fnId,
+                      ),
+                      onTapCrossRef: onTapCrossRef,
                     ),
               ],
             ),
@@ -412,5 +487,14 @@ class _AyahStreamCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _translationHeader(InstalledPack pack) {
+    final parts = <String>[
+      pack.title,
+      if (pack.author != null && pack.author!.isNotEmpty) pack.author!,
+      'v${pack.version}',
+    ];
+    return parts.join(' · ');
   }
 }

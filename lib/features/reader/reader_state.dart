@@ -23,6 +23,28 @@ enum SuraSortOrder {
 }
 
 @immutable
+class CrossRefAyahPreview {
+  const CrossRefAyahPreview({
+    required this.ayah,
+    this.translationText,
+  });
+
+  final AyahRecord ayah;
+  final String? translationText;
+}
+
+@immutable
+class TranslationComparisonEntry {
+  const TranslationComparisonEntry({
+    required this.pack,
+    this.verse,
+  });
+
+  final InstalledPack pack;
+  final TranslationVerse? verse;
+}
+
+@immutable
 class ReaderDisplaySettings {
   const ReaderDisplaySettings({
     this.fontFamily = ArabicFontFamily.amiriQuran,
@@ -66,6 +88,9 @@ class ReaderState {
     this.activeQuranPack,
     this.installedTranslations = const <InstalledPack>[],
     this.selectedTranslationIds = const <String>[],
+    this.defaultTranslationId,
+    this.installedTafsirs = const <InstalledPack>[],
+    this.selectedTafsirIds = const <String>[],
     this.availableScripts = const <ArabicScriptOption>[
       ArabicScriptOption.uthmani,
     ],
@@ -80,6 +105,7 @@ class ReaderState {
     this.currentJuz = 1,
     this.currentSuraAyahs = const <AyahRecord>[],
     this.currentSuraTranslations = const <String, Map<int, TranslationVerse>>{},
+    this.currentSuraTafsirs = const <String, List<TafsirBlock>>{},
     this.selectedAyah,
     this.bookmarkKeys = const <String>{},
     this.tracks = const <ReadingTrack>[],
@@ -99,6 +125,9 @@ class ReaderState {
   final InstalledPack? activeQuranPack;
   final List<InstalledPack> installedTranslations;
   final List<String> selectedTranslationIds;
+  final String? defaultTranslationId;
+  final List<InstalledPack> installedTafsirs;
+  final List<String> selectedTafsirIds;
   final List<ArabicScriptOption> availableScripts;
   final List<SuraInfo> suras;
   final List<int> availablePages;
@@ -111,6 +140,7 @@ class ReaderState {
   final int currentJuz;
   final List<AyahRecord> currentSuraAyahs;
   final Map<String, Map<int, TranslationVerse>> currentSuraTranslations;
+  final Map<String, List<TafsirBlock>> currentSuraTafsirs;
   final AyahRef? selectedAyah;
   final Set<String> bookmarkKeys;
   final List<ReadingTrack> tracks;
@@ -135,12 +165,42 @@ class ReaderState {
 
   bool isBookmarked(int sura, int ayah) => bookmarkKeys.contains('$sura:$ayah');
 
+  /// Returns selected translation packs ordered according to [installedTranslations].
+  List<InstalledPack> get orderedSelectedTranslations {
+    final selectedSet = selectedTranslationIds.toSet();
+    return installedTranslations
+        .where((InstalledPack p) => selectedSet.contains(p.packId))
+        .toList(growable: false);
+  }
+
+  /// Returns selected tafsir packs ordered according to [installedTafsirs].
+  List<InstalledPack> get orderedSelectedTafsirs {
+    final selectedSet = selectedTafsirIds.toSet();
+    return installedTafsirs
+        .where((InstalledPack p) => selectedSet.contains(p.packId))
+        .toList(growable: false);
+  }
+
+  /// Returns tafsir blocks from [packId] that cover [ayah] via range overlap
+  /// (`startAyah <= ayah && endAyah >= ayah`).
+  List<TafsirBlock> tafsirBlocksForAyah(String packId, int ayah) {
+    final blocks = currentSuraTafsirs[packId];
+    if (blocks == null || blocks.isEmpty) return const <TafsirBlock>[];
+    return blocks
+        .where((TafsirBlock b) => b.startAyah <= ayah && b.endAyah >= ayah)
+        .toList(growable: false);
+  }
+
   ReaderState copyWith({
     bool? hasQuranPack,
     InstalledPack? activeQuranPack,
     bool clearActiveQuranPack = false,
     List<InstalledPack>? installedTranslations,
     List<String>? selectedTranslationIds,
+    String? defaultTranslationId,
+    bool clearDefaultTranslation = false,
+    List<InstalledPack>? installedTafsirs,
+    List<String>? selectedTafsirIds,
     List<ArabicScriptOption>? availableScripts,
     List<SuraInfo>? suras,
     List<int>? availablePages,
@@ -154,6 +214,7 @@ class ReaderState {
     int? currentJuz,
     List<AyahRecord>? currentSuraAyahs,
     Map<String, Map<int, TranslationVerse>>? currentSuraTranslations,
+    Map<String, List<TafsirBlock>>? currentSuraTafsirs,
     AyahRef? selectedAyah,
     bool clearSelectedAyah = false,
     Set<String>? bookmarkKeys,
@@ -176,6 +237,11 @@ class ReaderState {
           installedTranslations ?? this.installedTranslations,
       selectedTranslationIds:
           selectedTranslationIds ?? this.selectedTranslationIds,
+      defaultTranslationId: clearDefaultTranslation
+          ? null
+          : (defaultTranslationId ?? this.defaultTranslationId),
+      installedTafsirs: installedTafsirs ?? this.installedTafsirs,
+      selectedTafsirIds: selectedTafsirIds ?? this.selectedTafsirIds,
       availableScripts: availableScripts ?? this.availableScripts,
       suras: suras ?? this.suras,
       availablePages: availablePages ?? this.availablePages,
@@ -190,6 +256,7 @@ class ReaderState {
       currentSuraAyahs: currentSuraAyahs ?? this.currentSuraAyahs,
       currentSuraTranslations:
           currentSuraTranslations ?? this.currentSuraTranslations,
+      currentSuraTafsirs: currentSuraTafsirs ?? this.currentSuraTafsirs,
       selectedAyah:
           clearSelectedAyah ? null : (selectedAyah ?? this.selectedAyah),
       bookmarkKeys: bookmarkKeys ?? this.bookmarkKeys,
@@ -221,12 +288,13 @@ class ReaderController extends Notifier<ReaderState> {
   static const String _keyArabicSize = 'reader.arabic_font_size';
   static const String _keyTransSize = 'reader.translation_font_size';
   static const String _keySelectedTranslations = 'reader.selected_translations';
+  static const String _keyDefaultTranslation = 'reader.default_translation_id';
+  static const String _keySelectedTafsirs = 'reader.selected_tafsirs';
   static const String _keyLastSura = 'reader.last_sura';
   static const String _keyLastAyah = 'reader.last_ayah';
 
   @override
   ReaderState build() {
-    // Rebuild automatically whenever installed packs change in Library.
     ref.watch(libraryProvider.select((LibraryState s) => s.installedPacks));
     final registry = ref.watch(packRegistryProvider);
     final readingRepo = ref.watch(readingRepositoryProvider);
@@ -271,10 +339,13 @@ class ReaderController extends Notifier<ReaderState> {
 
     final quranPacks = registry.listByType(PackType.quran);
     final translationPacks = registry.listByType(PackType.translation);
+    final tafsirPacks = registry.listByType(PackType.tafsir);
+
     if (quranPacks.isEmpty) {
       return ReaderState(
         hasQuranPack: false,
         installedTranslations: translationPacks,
+        installedTafsirs: tafsirPacks,
         mode: savedMode,
         display: display,
         bookmarkKeys: bookmarkKeys,
@@ -290,6 +361,7 @@ class ReaderController extends Notifier<ReaderState> {
       return ReaderState(
         hasQuranPack: false,
         installedTranslations: translationPacks,
+        installedTafsirs: tafsirPacks,
         mode: savedMode,
         display: display,
         bookmarkKeys: bookmarkKeys,
@@ -309,9 +381,19 @@ class ReaderController extends Notifier<ReaderState> {
         : ArabicScriptOption.uthmani;
     final effectiveDisplay = display.copyWith(script: effectiveScript);
 
-    final selectedTranslationIds = _resolveSelectedTranslations(
+    final defaultTranslationId = _resolveDefaultTranslation(
+      installed: translationPacks,
+      rawSaved: settingsRepo?.getRaw(_keyDefaultTranslation),
+    );
+    final selectedTranslationIds = _resolveSelectedPacks(
       installed: translationPacks,
       rawSaved: settingsRepo?.getRaw(_keySelectedTranslations),
+      fallbackFirstId: defaultTranslationId,
+    );
+    final selectedTafsirIds = _resolveSelectedPacks(
+      installed: tafsirPacks,
+      rawSaved: settingsRepo?.getRaw(_keySelectedTafsirs),
+      fallbackFirstId: null,
     );
 
     final defaultSura = suras.isNotEmpty ? suras.first.sura : 1;
@@ -333,7 +415,6 @@ class ReaderController extends Notifier<ReaderState> {
       targetAyah = activeTrack.currentAyah;
     }
 
-    // Clamp to an existing ayah inside the installed pack.
     var resolvedAyah = quranReader.getAyah(targetSura, targetAyah);
     if (resolvedAyah == null && suras.isNotEmpty) {
       final fallbackAyahs = quranReader.getAyahsBySura(suras.first.sura);
@@ -353,6 +434,10 @@ class ReaderController extends Notifier<ReaderState> {
       sura: currentSura,
       selectedIds: selectedTranslationIds,
     );
+    final currentSuraTafsirs = _loadTafsirsForSura(
+      sura: currentSura,
+      selectedIds: selectedTafsirIds,
+    );
 
     final bismillahText = _resolveBismillahText(meta, quranReader);
 
@@ -361,6 +446,9 @@ class ReaderController extends Notifier<ReaderState> {
       activeQuranPack: activeQuranPack,
       installedTranslations: translationPacks,
       selectedTranslationIds: selectedTranslationIds,
+      defaultTranslationId: defaultTranslationId,
+      installedTafsirs: tafsirPacks,
+      selectedTafsirIds: selectedTafsirIds,
       availableScripts: availableScripts,
       suras: suras,
       availablePages: availablePages,
@@ -373,6 +461,7 @@ class ReaderController extends Notifier<ReaderState> {
       currentJuz: currentJuz,
       currentSuraAyahs: currentSuraAyahs,
       currentSuraTranslations: currentSuraTranslations,
+      currentSuraTafsirs: currentSuraTafsirs,
       bookmarkKeys: bookmarkKeys,
       tracks: tracks,
       activeTrack: activeTrack,
@@ -390,9 +479,22 @@ class ReaderController extends Notifier<ReaderState> {
     return firstAyah?.textUthmani;
   }
 
-  List<String> _resolveSelectedTranslations({
+  String? _resolveDefaultTranslation({
     required List<InstalledPack> installed,
     required String? rawSaved,
+  }) {
+    if (installed.isEmpty) return null;
+    if (rawSaved != null &&
+        installed.any((InstalledPack p) => p.packId == rawSaved)) {
+      return rawSaved;
+    }
+    return installed.first.packId;
+  }
+
+  List<String> _resolveSelectedPacks({
+    required List<InstalledPack> installed,
+    required String? rawSaved,
+    required String? fallbackFirstId,
   }) {
     final validIds = installed.map((InstalledPack p) => p.packId).toSet();
     if (rawSaved != null) {
@@ -403,8 +505,10 @@ class ReaderController extends Notifier<ReaderState> {
           .toList(growable: false);
       if (parsed.isNotEmpty) return parsed;
     }
-    if (installed.isEmpty) return const <String>[];
-    return <String>[installed.first.packId];
+    if (fallbackFirstId != null && validIds.contains(fallbackFirstId)) {
+      return <String>[fallbackFirstId];
+    }
+    return const <String>[];
   }
 
   PackReader? _openActiveQuranReader() {
@@ -438,7 +542,27 @@ class ReaderController extends Notifier<ReaderState> {
     return result;
   }
 
-  /// Queries all ayahs on [page] directly from the active `quran` pack.
+  Map<String, List<TafsirBlock>> _loadTafsirsForSura({
+    required int sura,
+    required List<String> selectedIds,
+  }) {
+    final registry = ref.read(packRegistryProvider);
+    if (registry == null || selectedIds.isEmpty) {
+      return const <String, List<TafsirBlock>>{};
+    }
+
+    final result = <String, List<TafsirBlock>>{};
+    for (final packId in selectedIds) {
+      try {
+        final reader = registry.openReader(packId);
+        result[packId] = reader.getTafsirBySura(sura);
+      } on Object {
+        // Ignore broken or unsupported tafsir pack.
+      }
+    }
+    return result;
+  }
+
   List<AyahRecord> loadAyahsForPage(int page) {
     final reader = _openActiveQuranReader();
     if (reader == null) return const <AyahRecord>[];
@@ -463,8 +587,84 @@ class ReaderController extends Notifier<ReaderState> {
     return reader.getHizbStarts();
   }
 
-  /// Switches between Verse Stream and Mushaf modes while preserving `(sura, ayah)`
-  /// and `page` position.
+  /// Resolves a `{{fn:ID}}` footnote from [packId] (or falls back to ayah footnotes).
+  FootnoteRecord? resolveFootnote({
+    required String packId,
+    required int sura,
+    required int ayah,
+    required String footnoteId,
+  }) {
+    final registry = ref.read(packRegistryProvider);
+    if (registry == null) return null;
+    try {
+      final reader = registry.openReader(packId);
+      final direct = reader.getFootnoteById(footnoteId);
+      if (direct != null) return direct;
+      final byAyah = reader.getFootnotesByAyah(sura, ayah);
+      for (final fn in byAyah) {
+        if (fn.id == footnoteId) return fn;
+      }
+      return byAyah.isNotEmpty ? byAyah.first : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Loads ayahs and default translation for a `[[sura:start-end]]` preview.
+  List<CrossRefAyahPreview> loadCrossRefPreview({
+    required int sura,
+    required int startAyah,
+    required int endAyah,
+  }) {
+    final quranReader = _openActiveQuranReader();
+    if (quranReader == null) return const <CrossRefAyahPreview>[];
+
+    final ayahs = quranReader.getAyahRange(sura, startAyah, endAyah);
+    final registry = ref.read(packRegistryProvider);
+    PackReader? trReader;
+    final trPackId = state.defaultTranslationId ??
+        (state.selectedTranslationIds.isNotEmpty
+            ? state.selectedTranslationIds.first
+            : null);
+    if (registry != null && trPackId != null) {
+      try {
+        trReader = registry.openReader(trPackId);
+      } on Object {
+        trReader = null;
+      }
+    }
+
+    return ayahs
+        .map(
+          (AyahRecord a) => CrossRefAyahPreview(
+            ayah: a,
+            translationText: trReader?.getTranslationVerse(a.sura, a.ayah)?.text,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  /// Loads ALL installed translations for a single `(sura, ayah)` in user order.
+  List<TranslationComparisonEntry> loadAllTranslationsForAyah(
+    int sura,
+    int ayah,
+  ) {
+    final registry = ref.read(packRegistryProvider);
+    if (registry == null) return const <TranslationComparisonEntry>[];
+
+    final entries = <TranslationComparisonEntry>[];
+    for (final pack in state.installedTranslations) {
+      TranslationVerse? verse;
+      try {
+        verse = registry.openReader(pack.packId).getTranslationVerse(sura, ayah);
+      } on Object {
+        verse = null;
+      }
+      entries.add(TranslationComparisonEntry(pack: pack, verse: verse));
+    }
+    return entries;
+  }
+
   void setMode(ReaderMode newMode) {
     if (state.mode == newMode) return;
     final settingsRepo = ref.read(userSettingsRepositoryProvider);
@@ -488,7 +688,6 @@ class ReaderController extends Notifier<ReaderState> {
     );
   }
 
-  /// Jumps directly to `(sura, ayah)` and persists reading position.
   void goToAyah(
     int sura,
     int ayah, {
@@ -504,12 +703,18 @@ class ReaderController extends Notifier<ReaderState> {
     }
     if (target == null) return;
 
-    final translations = sura == state.currentSura &&
-            state.currentSuraTranslations.isNotEmpty
+    final suraChanged = target.sura != state.currentSura;
+    final translations = !suraChanged && state.currentSuraTranslations.isNotEmpty
         ? state.currentSuraTranslations
         : _loadTranslationsForSura(
             sura: target.sura,
             selectedIds: state.selectedTranslationIds,
+          );
+    final tafsirs = !suraChanged && state.currentSuraTafsirs.isNotEmpty
+        ? state.currentSuraTafsirs
+        : _loadTafsirsForSura(
+            sura: target.sura,
+            selectedIds: state.selectedTafsirIds,
           );
 
     _persistPosition(
@@ -528,6 +733,7 @@ class ReaderController extends Notifier<ReaderState> {
       currentJuz: target.juz,
       currentSuraAyahs: suraAyahs,
       currentSuraTranslations: translations,
+      currentSuraTafsirs: tafsirs,
       clearSelectedAyah: true,
       tracks: readingRepo?.listTracks() ?? state.tracks,
       activeTrack: readingRepo?.getActiveTrack() ?? state.activeTrack,
@@ -536,7 +742,6 @@ class ReaderController extends Notifier<ReaderState> {
     );
   }
 
-  /// Jumps to [page] in Mushaf or Verse Stream mode, syncing active sura/ayah.
   void goToPage(int page, {bool recordProgress = true}) {
     final reader = _openActiveQuranReader();
     if (reader == null) return;
@@ -555,6 +760,12 @@ class ReaderController extends Notifier<ReaderState> {
             selectedIds: state.selectedTranslationIds,
           )
         : state.currentSuraTranslations;
+    final tafsirs = suraChanged
+        ? _loadTafsirsForSura(
+            sura: first.sura,
+            selectedIds: state.selectedTafsirIds,
+          )
+        : state.currentSuraTafsirs;
 
     _persistPosition(
       sura: first.sura,
@@ -572,6 +783,7 @@ class ReaderController extends Notifier<ReaderState> {
       currentJuz: first.juz,
       currentSuraAyahs: suraAyahs,
       currentSuraTranslations: translations,
+      currentSuraTafsirs: tafsirs,
       clearSelectedAyah: true,
       tracks: readingRepo?.listTracks() ?? state.tracks,
       activeTrack: readingRepo?.getActiveTrack() ?? state.activeTrack,
@@ -598,7 +810,6 @@ class ReaderController extends Notifier<ReaderState> {
     goToAyah(state.suras[idx - 1].sura, 1);
   }
 
-  /// Selects an ayah (shows floating action pill) and auto-saves reading position.
   void selectAyah(AyahRecord ayah) {
     final target = AyahRef(
       sura: ayah.sura,
@@ -636,30 +847,6 @@ class ReaderController extends Notifier<ReaderState> {
   void clearSelection() {
     if (state.selectedAyah == null) return;
     state = state.copyWith(clearSelectedAyah: true);
-  }
-
-  /// Updates the last-read position while scrolling without triggering scroll-to.
-  void trackVisibleAyah(AyahRecord ayah) {
-    if (state.currentSura == ayah.sura && state.currentAyah == ayah.ayah) {
-      return;
-    }
-    _persistPosition(
-      sura: ayah.sura,
-      ayah: ayah.ayah,
-      page: ayah.page,
-      juz: ayah.juz,
-      recordProgress: true,
-    );
-    final readingRepo = ref.read(readingRepositoryProvider);
-    state = state.copyWith(
-      currentSura: ayah.sura,
-      currentAyah: ayah.ayah,
-      currentPage: ayah.page,
-      currentJuz: ayah.juz,
-      tracks: readingRepo?.listTracks() ?? state.tracks,
-      activeTrack: readingRepo?.getActiveTrack() ?? state.activeTrack,
-      dailyGoal: readingRepo?.getDailyGoalProgress() ?? state.dailyGoal,
-    );
   }
 
   void _persistPosition({
@@ -744,6 +931,8 @@ class ReaderController extends Notifier<ReaderState> {
     );
   }
 
+  // --- Multi-translation & Multi-tafsir source management ---
+
   void toggleTranslationPack(String packId) {
     final updated = List<String>.from(state.selectedTranslationIds);
     if (updated.contains(packId)) {
@@ -763,6 +952,71 @@ class ReaderController extends Notifier<ReaderState> {
       selectedTranslationIds: updated,
       currentSuraTranslations: translations,
     );
+  }
+
+  void setDefaultTranslation(String packId) {
+    if (!state.installedTranslations.any(
+      (InstalledPack p) => p.packId == packId,
+    )) {
+      return;
+    }
+    ref
+        .read(userSettingsRepositoryProvider)
+        ?.setRaw(_keyDefaultTranslation, packId);
+    state = state.copyWith(defaultTranslationId: packId);
+  }
+
+  void toggleTafsirPack(String packId) {
+    final updated = List<String>.from(state.selectedTafsirIds);
+    if (updated.contains(packId)) {
+      updated.remove(packId);
+    } else {
+      updated.add(packId);
+    }
+    ref
+        .read(userSettingsRepositoryProvider)
+        ?.setRaw(_keySelectedTafsirs, updated.join(','));
+
+    final tafsirs = _loadTafsirsForSura(
+      sura: state.currentSura,
+      selectedIds: updated,
+    );
+    state = state.copyWith(
+      selectedTafsirIds: updated,
+      currentSuraTafsirs: tafsirs,
+    );
+  }
+
+  void reorderTranslations(int oldIndex, int newIndex) {
+    final list = List<InstalledPack>.from(state.installedTranslations);
+    if (oldIndex < 0 || oldIndex >= list.length) return;
+    var target = newIndex;
+    if (target > oldIndex) target -= 1;
+    if (target < 0 || target >= list.length) return;
+
+    final moved = list.removeAt(oldIndex);
+    list.insert(target, moved);
+
+    ref.read(packRegistryProvider)?.updateSortOrders(
+          list.map((InstalledPack p) => p.packId).toList(growable: false),
+        );
+    state = state.copyWith(installedTranslations: list);
+  }
+
+  void reorderTafsirs(int oldIndex, int newIndex) {
+    final list = List<InstalledPack>.from(state.installedTafsirs);
+    if (oldIndex < 0 || oldIndex >= list.length) return;
+    var target = newIndex;
+    if (target > oldIndex) target -= 1;
+    if (target < 0 || target >= list.length) return;
+
+    final moved = list.removeAt(oldIndex);
+    list.insert(target, moved);
+
+    ref.read(packRegistryProvider)?.updateSortOrders(
+          list.map((InstalledPack p) => p.packId).toList(growable: false),
+        );
+    state = state.copyWith(installedTafsirs: list);
   }
 
   // --- Zen mode & Keep Screen On ---
@@ -858,7 +1112,6 @@ class ReaderController extends Notifier<ReaderState> {
     state = state.copyWith(dailyGoal: readingRepo.getDailyGoalProgress());
   }
 
-  /// Formats an ayah (Arabic + active translations) for clipboard or sharing.
   String buildShareText(AyahRef ayahRef, {required String languageCode}) {
     final reader = _openActiveQuranReader();
     final ayah = reader?.getAyah(ayahRef.sura, ayahRef.ayah);
@@ -873,14 +1126,13 @@ class ReaderController extends Notifier<ReaderState> {
       showPauseMarks: state.display.showPauseMarks,
     );
 
-    final buffer = StringBuffer()
-      ..writeln(formattedArabic);
+    final buffer = StringBuffer()..writeln(formattedArabic);
 
     final registry = ref.read(packRegistryProvider);
     if (registry != null) {
-      for (final packId in state.selectedTranslationIds) {
+      for (final pack in state.orderedSelectedTranslations) {
         try {
-          final trReader = registry.openReader(packId);
+          final trReader = registry.openReader(pack.packId);
           final verse = trReader.getTranslationVerse(ayah.sura, ayah.ayah);
           if (verse != null) {
             buffer

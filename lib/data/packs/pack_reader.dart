@@ -13,6 +13,7 @@ class PackReader {
   final Database _db;
   bool _disposed = false;
   Set<String>? _ayahColumnsCache;
+  Set<String>? _suraColumnsCache;
   Set<String>? _tablesCache;
 
   /// Opens a pack SQLite file strictly in read-only mode.
@@ -70,6 +71,38 @@ class PackReader {
     return set;
   }
 
+  Set<String> _suraColumns() {
+    final cached = _suraColumnsCache;
+    if (cached != null) return cached;
+    if (!_tableNames().contains('suras')) {
+      _suraColumnsCache = <String>{};
+      return _suraColumnsCache!;
+    }
+    final rows = _db.select('PRAGMA table_info(suras)');
+    final set = rows.map((Row r) => r['name'] as String).toSet();
+    _suraColumnsCache = set;
+    return set;
+  }
+
+  String _suraSelectColumns() {
+    final cols = _suraColumns();
+    final parts = <String>[
+      'sura',
+      'name_ar',
+      'name_tr',
+      'name_en',
+      'name_translit',
+      'ayah_count',
+      'revelation_place',
+      'revelation_order',
+      'bismillah_pre',
+      if (cols.contains('themes')) 'themes',
+      if (cols.contains('asbab_nuzul')) 'asbab_nuzul',
+      if (cols.contains('summary')) 'summary',
+    ];
+    return parts.join(', ');
+  }
+
   Set<String> _ayahColumns() {
     final cached = _ayahColumnsCache;
     if (cached != null) return cached;
@@ -124,10 +157,10 @@ class PackReader {
     final orderBy = byRevelationOrder
         ? 'revelation_order ASC, sura ASC'
         : 'sura ASC';
+    final selectCols = _suraSelectColumns();
     final rows = _db.select(
       '''
-      SELECT sura, name_ar, name_tr, name_en, name_translit,
-             ayah_count, revelation_place, revelation_order, bismillah_pre
+      SELECT $selectCols
       FROM suras
       ORDER BY $orderBy
       ''',
@@ -136,10 +169,10 @@ class PackReader {
   }
 
   SuraInfo? getSura(int sura) {
+    final selectCols = _suraSelectColumns();
     final rows = _db.select(
       '''
-      SELECT sura, name_ar, name_tr, name_en, name_translit,
-             ayah_count, revelation_place, revelation_order, bismillah_pre
+      SELECT $selectCols
       FROM suras
       WHERE sura = ?
       LIMIT 1
@@ -148,6 +181,20 @@ class PackReader {
     );
     if (rows.isEmpty) return null;
     return _mapSura(rows.first);
+  }
+
+  List<AyahRecord> getAyahRange(int sura, int startAyah, int endAyah) {
+    final selectCols = _ayahSelectColumns();
+    final rows = _db.select(
+      '''
+      SELECT $selectCols
+      FROM ayahs
+      WHERE sura = ? AND ayah >= ? AND ayah <= ?
+      ORDER BY ayah ASC
+      ''',
+      <Object?>[sura, startAyah, endAyah],
+    );
+    return rows.map(_mapAyah).toList(growable: false);
   }
 
   AyahRecord? getAyah(int sura, int ayah) {
@@ -393,6 +440,27 @@ class PackReader {
     return _mapTranslation(rows.first);
   }
 
+  FootnoteRecord? getFootnoteById(String id) {
+    if (!_tableNames().contains('footnotes')) return null;
+    final rows = _db.select(
+      '''
+      SELECT id, sura, ayah, text
+      FROM footnotes
+      WHERE id = ?
+      LIMIT 1
+      ''',
+      <Object?>[id],
+    );
+    if (rows.isEmpty) return null;
+    final r = rows.first;
+    return FootnoteRecord(
+      id: r['id'] as String,
+      sura: r['sura'] as int,
+      ayah: r['ayah'] as int,
+      text: r['text'] as String,
+    );
+  }
+
   List<FootnoteRecord> getFootnotesByAyah(int sura, int ayah) {
     final rows = _db.select(
       '''
@@ -482,6 +550,7 @@ class PackReader {
   }
 
   SuraInfo _mapSura(Row r) {
+    final cols = _suraColumns();
     return SuraInfo(
       sura: r['sura'] as int,
       nameAr: r['name_ar'] as String,
@@ -492,6 +561,10 @@ class PackReader {
       revelationPlace: r['revelation_place'] as String,
       revelationOrder: r['revelation_order'] as int,
       bismillahPre: (r['bismillah_pre'] as int) == 1,
+      themes: cols.contains('themes') ? r['themes'] as String? : null,
+      asbabNuzul:
+          cols.contains('asbab_nuzul') ? r['asbab_nuzul'] as String? : null,
+      summary: cols.contains('summary') ? r['summary'] as String? : null,
     );
   }
 

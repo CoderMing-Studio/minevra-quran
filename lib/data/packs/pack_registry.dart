@@ -145,6 +145,24 @@ class PackRegistry {
     );
   }
 
+  /// Persists drag-and-drop source ordering for a list of pack IDs.
+  void updateSortOrders(List<String> orderedPackIds) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _userDb.execute('BEGIN TRANSACTION');
+    try {
+      for (var i = 0; i < orderedPackIds.length; i++) {
+        _userDb.execute(
+          'UPDATE installed_packs SET sort_order = ?, updated_at = ? WHERE pack_id = ?',
+          <Object?>[i, now, orderedPackIds[i]],
+        );
+      }
+      _userDb.execute('COMMIT');
+    } catch (_) {
+      _userDb.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
   void removeRecord(String packId) {
     closeReader(packId);
     _userDb.execute(

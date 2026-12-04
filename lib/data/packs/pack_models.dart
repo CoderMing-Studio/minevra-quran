@@ -149,6 +149,9 @@ class SuraInfo {
     required this.revelationPlace,
     required this.revelationOrder,
     required this.bismillahPre,
+    this.themes,
+    this.asbabNuzul,
+    this.summary,
   });
 
   final int sura;
@@ -160,6 +163,9 @@ class SuraInfo {
   final String revelationPlace;
   final int revelationOrder;
   final bool bismillahPre;
+  final String? themes;
+  final String? asbabNuzul;
+  final String? summary;
 
   String localizedName(String languageCode) {
     if (languageCode == 'ar') return nameAr;

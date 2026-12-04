@@ -53,9 +53,12 @@ class TodayScreen extends ConsumerWidget {
         final quranReader =
             registry.openReader(readerState.activeQuranPack!.packId);
         PackReader? translationReader;
-        if (readerState.selectedTranslationIds.isNotEmpty) {
-          translationReader =
-              registry.openReader(readerState.selectedTranslationIds.first);
+        final preferredTrId = readerState.defaultTranslationId ??
+            (readerState.selectedTranslationIds.isNotEmpty
+                ? readerState.selectedTranslationIds.first
+                : null);
+        if (preferredTrId != null) {
+          translationReader = registry.openReader(preferredTrId);
         }
         dailyPick = DailyAyahService.pickForDate(
           date: now,
