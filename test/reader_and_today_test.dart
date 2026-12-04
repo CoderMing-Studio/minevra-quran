@@ -469,6 +469,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(noteHandler.openedRef, const AyahRef(sura: 2, ayah: 1));
 
+      await tester.ensureVisible(find.text('Etiket'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Etiket'));
       await tester.pumpAndSettle();
       expect(tagHandler.openedRef, const AyahRef(sura: 2, ayah: 1));
