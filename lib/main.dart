@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'core/app_info.dart';
 import 'core/l10n/generated/app_localizations.dart';
@@ -7,16 +9,21 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/user_db/user_database.dart';
 import 'data/user_db/user_settings_repository.dart';
+import 'features/library/library_state.dart';
 import 'features/settings/app_settings_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final supportDir = await getApplicationSupportDirectory();
+  final packsRoot = p.join(supportDir.path, AppInfo.packsDirectoryName);
   final userDb = await UserDatabase.openDefault();
   final settingsRepo = UserSettingsRepository(userDb.db);
 
   runApp(
     ProviderScope(
       overrides: <Override>[
+        userDatabaseProvider.overrideWithValue(userDb),
+        packsRootDirProvider.overrideWithValue(packsRoot),
         userSettingsRepositoryProvider.overrideWithValue(settingsRepo),
       ],
       child: const QuranApp(),

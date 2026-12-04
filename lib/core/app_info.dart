@@ -20,4 +20,8 @@ abstract final class AppInfo {
 
   /// Fixed offset added to CI run_number to keep versionCode strictly monotonic.
   static const int versionCodeOffset = 1000;
+
+  /// Default catalog URL hosted in the `minevra-quran-data` repository.
+  static const String defaultCatalogUrl =
+      'https://raw.githubusercontent.com/CoderMing-Studio/minevra-quran-data/main/catalog.json';
 }

@@ -13,11 +13,17 @@ class UserSettingsRepository {
   static const String _keyThemeMode = 'ui.theme_mode';
   static const String _keyLocale = 'ui.locale';
   static const String _keyReduceMotion = 'ui.reduce_motion';
+  static const String _keyOnboardingCompleted = 'onboarding.completed';
 
   AppSettings load() {
     final rows = _db.select(
-      'SELECT key, value FROM settings WHERE key IN (?, ?, ?)',
-      <Object?>[_keyThemeMode, _keyLocale, _keyReduceMotion],
+      'SELECT key, value FROM settings WHERE key IN (?, ?, ?, ?)',
+      <Object?>[
+        _keyThemeMode,
+        _keyLocale,
+        _keyReduceMotion,
+        _keyOnboardingCompleted,
+      ],
     );
 
     final map = <String, String>{};
@@ -28,12 +34,27 @@ class UserSettingsRepository {
     final themeMode = _parseThemeMode(map[_keyThemeMode]);
     final locale = _parseLocale(map[_keyLocale]);
     final reduceMotion = map[_keyReduceMotion] == 'true';
+    final onboardingCompleted = map[_keyOnboardingCompleted] == 'true';
 
     return AppSettings(
       themeMode: themeMode,
       locale: locale,
       reduceMotion: reduceMotion,
+      onboardingCompleted: onboardingCompleted,
     );
+  }
+
+  String? getRaw(String key) {
+    final rows = _db.select(
+      'SELECT value FROM settings WHERE key = ? LIMIT 1',
+      <Object?>[key],
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String;
+  }
+
+  void setRaw(String key, String value) {
+    _upsert(key, value);
   }
 
   void saveThemeMode(AppThemeMode mode) {
@@ -46,6 +67,10 @@ class UserSettingsRepository {
 
   void saveReduceMotion(bool value) {
     _upsert(_keyReduceMotion, value ? 'true' : 'false');
+  }
+
+  void saveOnboardingCompleted(bool value) {
+    _upsert(_keyOnboardingCompleted, value ? 'true' : 'false');
   }
 
   void _upsert(String key, String value) {

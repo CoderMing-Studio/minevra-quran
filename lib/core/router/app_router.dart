@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/library/library_screen.dart';
+import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/reader/reader_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/settings/app_settings_state.dart';
@@ -14,11 +15,24 @@ import 'app_shell.dart';
 
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+  final onboardingDone = ref.read(appSettingsProvider).onboardingCompleted;
 
   return GoRouter(
     navigatorKey: rootKey,
-    initialLocation: '/today',
+    initialLocation: onboardingDone ? '/today' : '/onboarding',
     routes: <RouteBase>[
+      GoRoute(
+        path: '/onboarding',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (BuildContext context, GoRouterState state) {
+          final reduceMotion = ref.read(appSettingsProvider).reduceMotion;
+          return AppMotion.fadeThroughPage<void>(
+            key: state.pageKey,
+            reduceMotion: reduceMotion,
+            child: const OnboardingScreen(),
+          );
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (
           BuildContext context,

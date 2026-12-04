@@ -10,21 +10,25 @@ class AppSettings {
     this.themeMode = AppThemeMode.system,
     this.locale = const Locale('tr'),
     this.reduceMotion = false,
+    this.onboardingCompleted = true,
   });
 
   final AppThemeMode themeMode;
   final Locale locale;
   final bool reduceMotion;
+  final bool onboardingCompleted;
 
   AppSettings copyWith({
     AppThemeMode? themeMode,
     Locale? locale,
     bool? reduceMotion,
+    bool? onboardingCompleted,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       locale: locale ?? this.locale,
       reduceMotion: reduceMotion ?? this.reduceMotion,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
     );
   }
 }
@@ -57,6 +61,11 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
   void setReduceMotion(bool value) {
     state = state.copyWith(reduceMotion: value);
     ref.read(userSettingsRepositoryProvider)?.saveReduceMotion(value);
+  }
+
+  void completeOnboarding() {
+    state = state.copyWith(onboardingCompleted: true);
+    ref.read(userSettingsRepositoryProvider)?.saveOnboardingCompleted(true);
   }
 }
 
