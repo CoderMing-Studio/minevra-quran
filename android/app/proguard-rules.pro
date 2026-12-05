@@ -10,3 +10,5 @@
 -keep class com.sun.jna.** { *; }
 -dontwarn com.sun.jna.**
 -dontwarn org.sqlite.**
+# Flutter deferred components için kullanılmayan Play Core sınıflarını yoksay
+-dontwarn com.google.android.play.core.**
