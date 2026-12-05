@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="file" path="user.db" />
-    <exclude domain="file" path="packs" />
 </full-backup-content>
